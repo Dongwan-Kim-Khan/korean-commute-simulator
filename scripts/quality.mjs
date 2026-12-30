@@ -201,5 +201,65 @@ for (const [name, model] of [['smooth', gpu()], ['vsync-quantized', gpuVsync]]) 
   check('(f) a 5 minute gap does not open the climb retry', down < 1 && q.scale === down, `down ${down}, scale ${q.scale}`);
 }
 
+// (g) pictures come on the beat of the screen: a chip that needs 19 ms shows as 16.7, 16.7 .. 33.3, one in seven a beat late
+const onBeat = (cost) => {
+  let debt = 0;
+  return (s) => {
+    debt = Math.max(0, debt + cost(s) - R60);
+    const late = debt >= R60;
+    if (late) debt -= R60;
+    return { ms: late ? 2 * R60 : R60, render: 4 };
+  };
+};
+const lateShare = (model, scale) => {
+  let n = 0;
+  for (let i = 0; i < 1200; i += 1) if (model(scale, false, 0).ms > R60 * 1.5) n += 1;
+  return n / 1200;
+};
+for (const [name, cost] of [['19 ms', (s) => 4 + 15 * s * s], ['22 ms', (s) => 5 + 17 * s * s], ['19 ms, half of it whatever the size', (s) => 10 + 9 * s * s]]) {
+  const q = new AdaptiveQuality();
+  const trace = play(q, 300, onBeat(cost));
+  const share = lateShare(onBeat(cost), q.scale);
+  check(`(g) ${name} on the beat: seen, and put right`, q.scale < 1 && (trace[0]?.t ?? 999) < 9 && share <= 0.03, `first at ${trace[0]?.t}s, scale ${q.scale}, late before ${(lateShare(onBeat(cost), 1) * 100).toFixed(0)}% after ${(share * 100).toFixed(0)}%, ${JSON.stringify(trace.map((p) => p.scale))}`);
+  check(`(g) ${name} on the beat: no sawtooth, no lite`, q.changes <= 9 && !q.lite && !q.locked, `${q.changes} changes`);
+}
+// a 120 Hz screen and a chip that needs 10 ms: 8.3 and 16.7 in turns, about 100 pictures a second. Nothing to put right
+{
+  const q = new AdaptiveQuality();
+  let i = 0;
+  play(q, 60, () => ({ ms: (i += 1) % 5 === 0 ? 1000 / 60 : 1000 / 120, render: 3 }));
+  check('(g) 120 Hz screen at 100 pictures a second: left alone', q.changes === 0 && q.scale === 1, `scale ${q.scale}`);
+}
+// other programs take the processor now and then: that has nothing to do with the size of the picture
+const jitter = (share, seed) => {
+  const rnd = noise(seed);
+  return () => ({ ms: rnd() * 0.5 + 0.5 < share ? 2 * R60 : R60, render: 4 });
+};
+{
+  let sum = 0;
+  let n = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const q = new AdaptiveQuality();
+    const model = jitter(0.04, seed);
+    play(q, 300, (s) => {
+      sum += s;
+      n += 1;
+      return model();
+    });
+  }
+  check('(g) one picture in 25 late for another reason: as good as left alone', sum / n >= 0.98, `scale ${(sum / n).toFixed(3)} on average`);
+}
+{
+  const low = [];
+  let back = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const q = new AdaptiveQuality();
+    const trace = play(q, 60, jitter(0.2, seed));
+    low.push(Math.min(1, ...trace.map((p) => p.scale)));
+    if (q.scale === 1) back += 1;
+  }
+  check('(g) one in five late whatever the size: tried, given up, back to full', back >= 4 && Math.min(...low) >= 0.7, `lowest ${JSON.stringify(low)}, back ${back} of 5`);
+}
+
 console.log(fails === 0 ? 'RESULT PASS' : `RESULT FAIL ${fails}`);
 process.exit(fails === 0 ? 0 : 1);

@@ -241,6 +241,12 @@ void main() {
 /** One clock for everything that flickers. */
 export const worldTime = { value: 0 };
 
+/**
+ * A sky (windows of a whole town, clouds, lamps) is the dearest pixel there is, and two thirds of it are behind houses and
+ * the road: after everything solid, at the far end of the depth, so that only what is left open is worked out at all.
+ */
+export const SKY_ORDER = 20;
+
 export type WorldMaterial = THREE.ShaderMaterial;
 
 function worldMaterial(map: THREE.Texture, range: number): WorldMaterial {

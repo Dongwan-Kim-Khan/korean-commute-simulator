@@ -517,7 +517,7 @@
   line-height: 1;
   box-shadow: 0 0 0 3px var(--ink);
 }
-.tell i { position: absolute; inset: 0; border: 4px solid var(--c); border-radius: 50%; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.tell i { position: absolute; inset: 0; border: 4px solid var(--c); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink); }
 .tell.big { width: 58px; height: 58px; }
 .tell.big b { font-size: 40px; }
 .tell.now b { background: #fff; box-shadow: 0 0 0 5px var(--c), 0 0 0 8px var(--ink); }
@@ -575,8 +575,8 @@
 #boss.open .bar { box-shadow: 0 0 0 3px var(--good); }
 /* the last third */
 #boss.fury b { color: #ff6a4a; animation: seen-mad 0.12s infinite alternate; }
-#boss.fury .bar i { background: linear-gradient(90deg, #ff2a1a, #ffb02a); animation: fury-bar 0.43s infinite alternate ease-in-out; }
-@keyframes fury-bar { from { filter: brightness(1); } to { filter: brightness(1.7); } }
+#boss.fury .bar i { position: relative; background: linear-gradient(90deg, #ff2a1a, #ffb02a); }
+#boss.fury .bar i::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: glow 0.43s infinite alternate ease-in-out; }
 
 /* ---- being looked at (Tuesday): the eye fills the bar, and at its end somebody is waiting ---- */
 #seen-eye {
@@ -593,7 +593,7 @@
   --c: #ffe08a;
 }
 #seen-eye[hidden] { display: none; }
-#seen-eye svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 2px var(--ink)); }
+#seen-eye svg { width: 100%; height: auto; overflow: visible; }
 #seen-eye .fill { position: relative; height: 28px; border-radius: 9px; background: rgba(12, 14, 24, 0.78); box-shadow: 0 0 0 3px var(--ink); overflow: hidden; }
 #seen-eye .fill i { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: 0 50%; }
 #seen-eye b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
@@ -836,7 +836,7 @@
 #versus .vs-side { display: flex; align-items: center; gap: 0.6em; min-width: 0; color: #fff; }
 #versus .me { justify-content: flex-end; padding-right: 2.6em; margin-right: -2.1em; background: linear-gradient(90deg, rgba(28, 62, 146, 0) 0, rgba(28, 62, 146, 0.94) 38%, #2f67d8); clip-path: polygon(0 0, 100% 0, calc(100% - 2.1em) 100%, 0 100%); animation: vs-l 0.34s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
 #versus .them { justify-content: flex-start; padding-left: 2.6em; margin-left: -2.1em; background: linear-gradient(270deg, rgba(142, 22, 22, 0) 0, rgba(142, 22, 22, 0.94) 38%, #d8362c); clip-path: polygon(2.1em 0, 100% 0, 100% 100%, 0 100%); animation: vs-r 0.34s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
-#versus .vs-face { flex: none; height: 118%; aspect-ratio: 1; margin: -9% 0; background-size: 800% auto; filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 3px 0 rgba(20, 18, 26, 0.5)); }
+#versus .vs-face { flex: none; height: 118%; aspect-ratio: 1; margin: -9% 0; background-size: 800% auto; filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)) drop-shadow(0 3px 0 rgba(20, 18, 26, 0.5)); }
 #versus .me .vs-face { transform: scaleX(-1); }
 #versus .vs-num { display: grid; line-height: 1.05; }
 #versus .vs-num small { font-size: 0.72em; font-weight: 800; opacity: 0.85; }

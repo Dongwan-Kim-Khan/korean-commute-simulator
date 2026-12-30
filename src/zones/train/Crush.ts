@@ -138,6 +138,7 @@ export class Crush {
     const over = (): void => {
       this.pour = 0;
     };
+    game.shown();
     const long = show === 'long';
     const { x } = car;
     const mine = new Set(this.crowd.map((o) => o.n));

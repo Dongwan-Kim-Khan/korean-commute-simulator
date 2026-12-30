@@ -7,6 +7,7 @@ import type { Drive, GameApi, ShadowPut } from '../../game/zone';
 import { spawnVillain, type VillainId } from '../../game/villains';
 import type { ThingId, Way } from '../../world/OfficeWorld';
 import { clamp, paperBurst, Part, spawnBoss, type Keys, type Tuesday } from './kit';
+import { aboard } from './Lift';
 import { pick } from './words';
 
 /**
@@ -745,10 +746,13 @@ export class Chair extends Part {
 
   // ---------------------------------------------------------------- the lift
 
+  /** Who is in the lift when its doors open; they stay on for what comes next. */
+  aboard: Npc[] = [];
   private arrive(): void {
     const { game, zone } = this;
     this.over = true;
     zone.world.doorWant = 1;
+    this.aboard = aboard(game, zone);
     game.sayAt(() => new THREE.Vector3(121.8, 2.2, 10.5), '문이 닫힙니다', 2, 'driver');
     game.audio.doorChime();
   }

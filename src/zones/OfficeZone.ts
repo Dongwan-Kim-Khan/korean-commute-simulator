@@ -69,7 +69,7 @@ export class OfficeZone implements Tuesday {
       case 'chair':
         return new Chair(game, this);
       case 'lift':
-        return new Lift(game, this, prev ? null : this.from);
+        return new Lift(game, this, prev ? null : this.from, prev instanceof Chair ? prev.aboard : []);
       case 'lobby':
         return new Lobby(game, this, prev instanceof Lift ? prev.flying : null);
       default:

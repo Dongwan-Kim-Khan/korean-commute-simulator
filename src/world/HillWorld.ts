@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBaked, worldTime, type Baked, type SignStyle, type WorldMaterial } from './Baked';
+import { loadBaked, SKY_ORDER, worldTime, type Baked, type SignStyle, type WorldMaterial } from './Baked';
 import { Snowfall } from './Snowfall';
 
 /**
@@ -133,7 +133,7 @@ export class HillWorld {
 
   constructor() {
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -20;
+    this.sky.renderOrder = SKY_ORDER;
   }
 
   async load(): Promise<void> {

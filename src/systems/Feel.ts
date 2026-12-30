@@ -35,6 +35,8 @@ const MAX_SHAKE = 0.06; // world units at full trauma — the camera must stay c
 const MAX_ROLL = 0.006; // radians
 const TRAUMA_DECAY = 2.4; // per second
 const FOV_TAU = 0.16; // seconds
+const PITCH_HOLD = 0.03; // seconds
+const PITCH_RATE = 48; // per second: a little over half of the way with the first picture, nearly all of it with the third
 const POOL = 64;
 
 export class Feel {
@@ -49,6 +51,12 @@ export class Feel {
   private fovPunch = 0;
   private zoom = 0;
   private pitchKick = 0;
+  /** Where the view is on its way there: two or three pictures behind, or a kick looks like pictures missing. */
+  private pitchNow = 0;
+  /** It stays up for two pictures, so that the view gets there: gone at once it would only be two thirds of a kick. */
+  private pitchHold = 0;
+  private kickAt = -1;
+  private kicked = 0;
   private time = 0;
   private readonly punches: Punch[] = [];
   private active = 0;
@@ -66,10 +74,22 @@ export class Feel {
     this.fovPunch = THREE.MathUtils.clamp(this.fovPunch + degrees, -6, 7);
   }
 
-  /** Tiny upward camera tilt (radians) that springs back. */
+  /**
+   * Tiny upward camera tilt (radians) that springs back. What comes at once is one, as big as the biggest of it: one kick
+   * that fells three would throw the view up three times as far, and that looks like pictures missing.
+   */
   kickPitch(radians: number): void {
+    let more = radians;
+    if (this.time - this.kickAt < 0.05 && radians * this.kicked > 0) {
+      more = Math.sign(radians) * Math.max(0, Math.abs(radians) - Math.abs(this.kicked));
+      this.kicked += more;
+    } else {
+      this.kickAt = this.time;
+      this.kicked = radians;
+    }
     const lim = this.firstPerson ? 0.24 : 0.04;
-    this.pitchKick = THREE.MathUtils.clamp(this.pitchKick + radians, -lim, lim);
+    this.pitchKick = THREE.MathUtils.clamp(this.pitchKick + more, -lim, lim);
+    this.pitchHold = PITCH_HOLD;
   }
 
   /**
@@ -111,6 +131,9 @@ export class Feel {
     this.zoom = 0;
     this.zoomTarget = 0;
     this.pitchKick = 0;
+    this.pitchNow = 0;
+    this.pitchHold = 0;
+    this.kickAt = -1;
   }
 
   update(dt: number): void {
@@ -118,8 +141,11 @@ export class Feel {
     this.trauma = Math.max(0, this.trauma - TRAUMA_DECAY * dt);
     this.fovPunch *= Math.exp(-dt / FOV_TAU);
     if (Math.abs(this.fovPunch) < 0.01) this.fovPunch = 0;
-    this.pitchKick *= Math.exp(-dt * 11);
+    if (this.pitchHold > 0) this.pitchHold -= dt;
+    else this.pitchKick *= Math.exp(-dt * 11);
     if (Math.abs(this.pitchKick) < 0.0002) this.pitchKick = 0;
+    this.pitchNow += (this.pitchKick - this.pitchNow) * (1 - Math.exp(-dt * PITCH_RATE));
+    if (this.pitchKick === 0 && Math.abs(this.pitchNow) < 0.0002) this.pitchNow = 0;
     // push-in eases in slowly, releases a little faster
     const rate = this.zoomTarget > this.zoom ? 3.2 : 6;
     this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * rate));
@@ -160,7 +186,7 @@ export class Feel {
         camera.rotateX(Math.sin(t * 59 + 1.9) * 0.012 * s);
       }
     }
-    if (this.pitchKick !== 0) camera.rotateX(this.pitchKick);
+    if (this.pitchNow !== 0) camera.rotateX(this.pitchNow);
     const fov = this.fovPunch - this.zoom;
     if (fov !== 0) {
       camera.fov += fov;

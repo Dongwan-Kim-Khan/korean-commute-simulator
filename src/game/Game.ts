@@ -25,8 +25,9 @@ import { StoreZone } from '../zones/StoreZone';
 import { WORLD, type BubbleKind, type Button, type Environment, type GameApi, type SpawnOpts, type Zone } from './zone';
 import { HpBars } from '../ui/HpBars';
 import { words } from '../ui/keys';
+import { rehearse } from '../ui/rehearse';
 import { ATTACKS, FIND, ROW, TRICKS, TRICK_ORDER, type Attack, type Trick } from './Attacks';
-import { ViewModel, type LegKind, type Worn } from './ViewModel';
+import { RIGHT_HAND, ViewModel, type LegKind, type Worn } from './ViewModel';
 import { aside, Campaign, DAYS, UPGRADES, newStats, thousands, won, type Aside, type DayId, type Mods, type RunStats } from './Campaign';
 import { Menu } from '../ui/Menu';
 import { Body, BODY_R, GRAVITY } from './Body';
@@ -37,7 +38,7 @@ import { RANKS, Style } from './Style';
 import { startStar, type StarOpts, type TrainStar } from './stars';
 import { spawnVillain, type VillainId } from './villains';
 import { Cine } from './Cine';
-import { back, bang, fall, glory, tie } from './cuts';
+import { back, fall, glory } from './cuts';
 import { forget } from './duel';
 import { forceFinish, type FinishId } from './finish';
 import { Fight, type ArmOpts, type Ask, type Blow, type BlowKind, type BlowResult, type FightStyle } from './Fight';
@@ -120,6 +121,9 @@ const CLEAN_PRESS = 0.3; // s without a press before it: only then can it be a �
 const COMBO_GAP = 0.85; // s without a kick: the next one is the first again
 const STREAK_GAP = 3; // s without a hit: the count of hits in a row starts over
 const LUNGE = 1.95; // m: a fighter this near is stepped up to by the kick itself
+const SHOW_GAP = 150; // s between two looks from outside at people without a name
+/** Blows worth such a look, when somebody is the last one to go over. */
+const SHOWY: ReadonlySet<BlowKind> = new Set<BlowKind>(['both', 'fly', 'counter', 'spin', 'bag', 'push', 'mule', 'knee', 'axe', 'head', 'stomp', 'thrown', 'wall', 'vehicle']);
 /** What the people on their feet do not have to go round (Loose.settle). */
 const overLow = (b: Box2): boolean => b.low === true;
 /** Walking into a wall this far beside an open door slides into the door. */
@@ -290,12 +294,30 @@ export class Game {
   private calmT = 0;
   /** The view leans away from a blow (rad, eased back to 0). */
   private camRoll = 0;
-  /** Lean given by whatever carries the player. */
+  /** Where the head is on its way there (being hit throws it to the side within two or three pictures, not within one). */
+  private rollNow = 0;
+  /** How far a round kick has turned the shoulders (rad). */
+  private twist = 0;
+  /** Lean given by whatever carries the player: how far it wants the view, and how far the view is. */
+  private tiltTo = 0;
   private camTilt = 0;
   /** Extra field of view of a fast move, eased. */
   private fovMove = 0;
   private guard = 0;
   private seatK = 0;
+  /**
+   * The eyes go where the body goes. But where it goes further than its own speed takes it (onto a seat, to a grab rail,
+   * out of the way of somebody), they take a tenth of a second for it: `eyesOff` is what they still have to make, `wasAt`
+   * and `wasV` are the body's place and speed in the last picture.
+   */
+  private readonly eyesOff = new THREE.Vector2();
+  private readonly wasAt = new THREE.Vector2();
+  private readonly wasV = new THREE.Vector2();
+  private wasT = 0;
+  /** How far the head hangs back on a grab rail (rad), and how much of hanging and of sliding there is in it. */
+  private hangP = 0;
+  private hangK = 0;
+  private slideK = 0;
   private lastFoe: Npc | null = null;
   // ---- the week
   private readonly camp: Campaign;
@@ -590,7 +612,10 @@ export class Game {
         this.ready = true;
         this.mark('ready');
         this.setTitleCopy();
-        document.getElementById('app')?.classList.add('open');
+        const app = document.getElementById('app')!;
+        app.classList.add('open');
+        // the reader is looked at for a moment: time to draw the words and signs of the whole day once
+        rehearse(app);
         // the store is small: here before anybody goes there
         window.setTimeout(() => {
           const store = this.allZones.find((z) => z.id === 'store');
@@ -846,7 +871,9 @@ export class Game {
     this.hurtT = 0;
     this.hurtSafe = 0;
     this.camRoll = 0;
+    this.rollNow = 0;
     this.camTilt = 0;
+    this.tiltTo = 0;
     this.fovMove = 0;
     this.seatK = 0;
     this.lastFoe = null;
@@ -884,9 +911,11 @@ export class Game {
     this.lidT = 0;
     this.paced = 0;
     this.awaken = 0;
+    this.redK = 0;
+    this.surge = 0;
     this.cutDue = null;
     this.cutAt = -99;
-    this.seenCuts.clear();
+    this.shownAt = Math.max(this.shownAt, this.time - SHOW_GAP + 45); // (getting up again does not wind the clock back)
     this.beat = 0;
     this.beatT = 0;
     this.audio.setTight(0);
@@ -1243,6 +1272,13 @@ export class Game {
   }
 
   private placePlayer(room: Room, x: number, z: number, yaw: number): void {
+    // a step or two away in the middle of it all (onto a chair, into the lift): the view glides there, it does not jump
+    const { position, quaternion } = this.camera;
+    const near = this.fp && this.phase === 'play' && !this.cine.on && Math.hypot(x - position.x, z - position.z) < 2.6;
+    if (near) {
+      this.backPos.copy(position);
+      this.backQ.copy(quaternion);
+    }
     this.body.place(room, x, z);
     this.pYaw = yaw;
     this.camYaw = yaw;
@@ -1250,6 +1286,7 @@ export class Game {
     this.player.sitting = false;
     this.syncPlayer();
     this.snapCamera();
+    if (near) this.backT = 0.3;
   }
 
   private setEnvironment(env: Partial<Environment>): void {
@@ -1404,8 +1441,10 @@ export class Game {
     }
     const ratio = this.pixelRatioCap();
     resizeRenderer(this.renderer, this.camera, this.cssW, this.cssH, ratio, Math.max(0.5, ratio * this.quality.scale) / ratio);
-    // first person wants a wider view (a 9:16 phone is narrow sideways); 각성 pulls it wider still
-    this.camera.fov = (this.fp ? (this.camera.aspect < 1 ? 84 : 68) : this.camera.aspect < 1 ? 70 : 62) + (this.fp && this.awaken > 0 ? 7 + Math.sin(this.time * 9) * 0.8 : 0) + (this.fp ? this.fovMove : 0);
+    // first person wants a wider view (a 9:16 phone is narrow sideways); 각성 pulls it wider still, without a jump
+    this.redK += ((this.awaken > 0 ? 1 : 0) - this.redK) * (1 - Math.exp(-realDt * 8));
+    this.surge *= Math.exp(-realDt * 5);
+    this.camera.fov = (this.fp ? (this.camera.aspect < 1 ? 84 : 68) : this.camera.aspect < 1 ? 70 : 62) + (this.fp ? this.redK * (7 + Math.sin(this.time * 9) * 0.8) + this.fovMove : 0);
     this.camera.updateProjectionMatrix();
     if (this.pausedForScreenshot) {
       this.publishDiagnostics();
@@ -1441,7 +1480,8 @@ export class Game {
     let scale = 1;
     if (this.hitstop > 0) {
       this.hitstop -= realDt;
-      scale = 0.04;
+      // at speed on the sled a world that stands still looks like a stutter and not like a blow
+      scale = this.body.move === 'ride' ? 0.6 : 0.04;
     } else if (this.slowmo > 0) {
       this.slowmo -= realDt;
       // ease back to full speed over the last 0.12 s instead of snapping
@@ -1598,15 +1638,11 @@ export class Game {
     // today's world as a whole, also what is behind the player or a kilometre down the line: the first look at a
     // station cost 100 ms and more. The worlds of the other days stay in their boxes.
     const culled: THREE.Object3D[] = [];
-    for (const top of this.scene.children) {
-      if (!top.visible) continue;
-      top.traverse((o) => {
-        if (!o.frustumCulled) return;
+    this.eachToday((o) => {
+      if (o.frustumCulled) {
         culled.push(o);
         o.frustumCulled = false;
-      });
-    }
-    this.eachToday((o) => {
+      }
       if (!o.visible) {
         hidden.push(o);
         o.visible = true;
@@ -2213,11 +2249,10 @@ export class Game {
   private cutAt = -99;
   /** The kind of the last blow of the player's own that took somebody off their feet. */
   private lastKind: BlowKind = 'front';
-  /** What the player has seen once in this run: it is shorter the next time. */
-  private readonly seenCuts = new Set<string>();
   /** Nothing speaks against it, and the last one was at least `gap` seconds ago. */
   private mayCut(gap: number): boolean {
     const { move } = this.body;
+    if (gap >= 0 && this.awaken <= 0 && this.rage >= 100) return false; // 각성 is next, and that is never filmed
     return this.phase === 'play' && !this.cine.on && !this.cutDue && !this.reducedMotion && !this.held && !this.pSeat && !this.fight.holder && this.knockT < 0 && move !== 'ride' && move !== 'hang' && this.time - this.cutAt > gap && !this.params.has('nocuts');
   }
   private askCut(fn: () => void): void {
@@ -2229,17 +2264,22 @@ export class Game {
     this.cutDue = null;
     if (fn && this.phase === 'play' && !this.cine.on) fn();
   }
-  private isFirst(what: string): boolean {
-    if (this.seenCuts.has(what)) return false;
-    this.seenCuts.add(what);
-    return true;
+  /** When people without a name were last seen from outside. */
+  private shownAt = -99;
+  /** People without a name: every few seconds it is in the way, now and then it is something. One clock for all there is of it. */
+  private mayShow(): boolean {
+    return this.time - this.shownAt > SHOW_GAP && this.mayCut(6);
   }
-  /** The last one of a lot goes over. */
+  /** The last one of a lot goes over, and nobody is left whose turn it would be. */
   private lastDown(n: Npc): void {
-    if (!this.mayCut(1.2) || !sameSpace(n.room, this.pRoom)) return;
     const { lastKind } = this;
-    this.askCut(() => glory(this.api, n, lastKind));
+    if (!SHOWY.has(lastKind) || !this.mayShow() || !sameSpace(n.room, this.pRoom)) return;
+    this.askCut(() => {
+      if (glory(this.api, n, lastKind)) this.shownAt = this.time;
+    });
   }
+  /** Those with a name who have been seen reeling from an answer: once each. */
+  private readonly reeled = new WeakSet<Npc>();
 
   /** 받아치기: hit back in the last moment before the blow. */
   private counter(n: Npc): void {
@@ -2262,9 +2302,10 @@ export class Game {
     this.strike(n, { kind: 'counter', dx: dx / l, dz: dz / l, dmg: 4 }, 1.2);
     this.hitstop = Math.max(this.hitstop, 0.13);
     this.slowmo = Math.max(this.slowmo, 0.5);
-    // against somebody with a name now and then the whole of it
+    // the first time against somebody with a name: the whole of it
     const { f } = n;
-    if (f?.duel && f.state === 'stagger' && !f.duel.due && this.mayCut(9)) {
+    if (f?.duel && f.state === 'stagger' && !f.duel.due && !this.reeled.has(n) && this.mayCut(9)) {
+      this.reeled.add(n);
       this.askCut(() => {
         const left = Math.max(0.6, 0.55 - f.t);
         glory(this.api, n, 'counter', { dur: 0.62, reel: true }, () => this.fight.stun(n, left, false));
@@ -2273,6 +2314,8 @@ export class Game {
   }
 
   private swing(leg: LegKind, dur: number, from = 0): void {
+    // the right hand is needed: away with the gun
+    if (RIGHT_HAND.has(leg)) this.gunPose = 0;
     this.leg = leg;
     this.legDur = dur;
     this.legT = from;
@@ -2305,8 +2348,10 @@ export class Game {
       if (boss) this.showHint('guard', '{hold} 가방으로 뚫기', { dur: 4.5 });
       else if (n.f && n.f.cover > 0) this.showHint('cover', '{left} {right} + {hit}', { dur: 4 });
       this.fx.puff(at, 7);
-      this.feel.addTrauma(0.2);
-      this.feel.kickPitch(0.05);
+      if (!this.shooting) {
+        this.feel.addTrauma(0.2);
+        this.feel.kickPitch(0.05);
+      }
       this.squashAlong(n, b.dx, b.dz, 0.86, 0.02);
       this.hitstop = Math.max(this.hitstop, 0.03);
       if (this.body.move === 'walk') this.pVel.set(-b.dx * 3.2, -b.dz * 3.2);
@@ -2323,9 +2368,11 @@ export class Game {
       const hard = b.kind === 'head' || b.kind === 'knee' || b.kind === 'bag';
       if (fist) at.y = f + 1.35;
       this.hitstop = Math.max(this.hitstop, b.kind === 'spin' || hard ? 0.075 : fist ? 0.04 : 0.055);
-      this.feel.addTrauma(hard ? 0.42 : fist ? 0.24 : 0.32);
-      this.feel.punchFov(hard ? 2.6 : fist ? 1.2 : 1.8);
-      this.feel.kickPitch(b.kind === 'head' ? 0.12 : 0.06);
+      if (!this.shooting) {
+        this.feel.addTrauma(hard ? 0.42 : fist ? 0.24 : 0.32);
+        this.feel.punchFov(hard ? 2.6 : fist ? 1.2 : 1.8);
+        this.feel.kickPitch(b.kind === 'head' ? 0.12 : 0.06);
+      }
       this.squashAlong(n, b.dx, b.dz, hard ? 0.64 : fist ? 0.8 : 0.72, 0.05);
       if (fist) this.audio.punch();
       else if (b.kind === 'bag') this.audio.bagHit(1);
@@ -2358,8 +2405,6 @@ export class Game {
       n.startFlying(this.v3.set(b.dx * far * power, up * Math.sqrt(power), b.dz * far * power), spin);
     }
     this.lastKind = b.kind;
-    // through the air, both feet first: that is worth a look
-    if (ko && n.f && (b.kind === 'both' || b.kind === 'fly') && !this.late && this.mayCut(b.kind === 'both' ? 9 : 16)) this.askCut(() => glory(this.api, n, b.kind, { dur: 0.7 }));
     n.flyPos.set(n.pos.x, f + 0.8, n.pos.y);
     n.flyTime = 0;
     n.chain = { count: 0, striked: false };
@@ -2370,9 +2415,11 @@ export class Game {
     this.hitstop = Math.max(this.hitstop, stop);
     this.player.kick = 0.5; // leg fully extended on the frozen frame
     this.leanNow = 0.2;
-    this.feel.addTrauma(big ? 0.62 : 0.5);
-    this.feel.punchFov(big ? 4 : 2.5);
-    this.feel.kickPitch(0.08); // and snaps back up on contact
+    if (!this.shooting) {
+      this.feel.addTrauma(big ? 0.62 : 0.5);
+      this.feel.punchFov(big ? 4 : 2.5);
+      this.feel.kickPitch(0.08); // and snaps back up on contact
+    }
     this.squashAlong(n, b.dx, b.dz, b.kind === 'stomp' ? 1.3 : 0.62, stop);
     if (b.kind === 'bag') this.audio.bagHit(1.2);
     this.audio.kickHit(big ? 1.25 : 1);
@@ -3475,29 +3522,26 @@ export class Game {
     }
   }
 
+  /** While the shot is dealt out: those it hits do not shake the view as well. */
+  private shooting = false;
   private warningShot(): void {
     if (this.ammo <= 0) {
       this.fx.pop('찰칵', this.headPos(null), 'small', 0.7);
       return;
     }
     this.ammo -= 1;
-    if (this.mayCut(-1)) this.askCut(() => {
-      if (!bang(this.api, this.isFirst('gun'), (at) => this.goesOff(at))) this.goesOff(null);
-    });
-    else this.goesOff(null);
-  }
-
-  /** `from` = seen from outside: where the muzzle is. */
-  private goesOff(from: THREE.Vector3 | null): void {
-    this.gunPose = from ? 0 : 1.2;
+    // one more blow in the middle of it all: no film of it, and none of whoever goes over last because of it
+    this.cutAt = this.time;
+    this.gunPose = 1.2;
     const room = this.pRoom;
     const fl = room.floorAt(this.pPos.x, this.pPos.y);
     const ceilY = room.ceil;
-    const hand = from ? this.v3.copy(from) : this.fp ? this.vm.toWorld(this.camera, 0.16, 0.34, -0.6, this.v3) : this.v3.set(this.pPos.x, fl + 2.15, this.pPos.y);
+    const hand = this.fp ? this.vm.muzzle(this.camera, this.v3) : this.v3.set(this.pPos.x, fl + 2.15, this.pPos.y);
     if (room.ceil !== null) hand.y = Math.min(hand.y, room.ceil - 0.12);
     this.fx.muzzle(hand);
     if (ceilY !== null) this.fx.dust(this.v3b.set(this.pPos.x + Math.sin(this.camYaw) * 1.4, ceilY - 0.07, this.pPos.y + Math.cos(this.camYaw) * 1.4), 26, 1.1);
-    this.fx.pop('탕!', hand.clone().add(new THREE.Vector3(0, 0.1, 0)), 'gun', 1.4);
+    if (this.fp) this.shout('탕!', 0.3, 1.4);
+    else this.fx.pop('탕!', hand.clone().add(new THREE.Vector3(0, 0.1, 0)), 'gun', 1.4);
     this.audio.gun();
     this.hitstop = 0.12;
     // Feel: recoil, white flash, slow ceiling flakes, a mark on the ceiling
@@ -3505,7 +3549,7 @@ export class Game {
     const ceilZ = this.pPos.y + Math.cos(this.camYaw) * 1.4;
     this.feel.addTrauma(0.5);
     this.feel.punchFov(3.5);
-    this.feel.kickPitch(this.fp && !from ? 0.13 : 0.022); // the muzzle jumps: the ceiling swings into view
+    this.feel.kickPitch(this.fp ? 0.08 : 0.022); // the muzzle jumps; whoever it was meant for stays in view
     this.gunRecoil = 1;
     this.leanNow = -0.16;
     this.feel.punch(this.player.root, 1.07, 0.88, 1.07, { hold: 0.05, dur: 0.35, freq: 4, decay: 10 });
@@ -3514,7 +3558,8 @@ export class Game {
       this.fx.debris(this.v3b.set(ceilX, ceilY - 0.05, ceilZ), 18);
       this.fx.ceilingMark(this.v3b.set(ceilX, ceilY - 0.012, ceilZ));
     }
-    this.fx.burst(this.fp ? this.v3b.copy(hand).add(new THREE.Vector3(0, 0.12, 0)) : this.v3b.set(this.pPos.x, fl + 2.2, this.pPos.y), 0.8, 0.1);
+    if (this.fp) this.fx.burst(hand, 0.42, 0.1);
+    else this.fx.burst(this.v3b.set(this.pPos.x, fl + 2.2, this.pPos.y), 0.8, 0.1);
     this.audio.debris();
     this.audio.gasp();
     // Everyone flinches first (ducks, staggered by distance) — the snap comes after
@@ -3545,8 +3590,10 @@ export class Game {
     let i = 0;
     for (const n of standing) {
       if (n.f) {
-        // whoever is in a fight is blown over instead of lining up
+        // whoever is in a fight is blown over instead of lining up; the recoil is the player's, once, not theirs
+        this.shooting = true;
         this.fight.scare(n);
+        this.shooting = false;
         continue;
       }
       if (n.zone && n.isVillain) {
@@ -3760,21 +3807,7 @@ export class Game {
         this.rage = 50;
         this.player.tieOnHead(false);
       }
-    } else if (this.rage >= 100) {
-      const now = (): void => {
-        this.awaken = 10;
-        this.coachT = Math.min(this.coachT, 0.8);
-        // tie becomes a headband
-        this.player.tieOnHead(true);
-      };
-      // not while they are in the air or in somebody's arms: that can wait a moment
-      const may = this.mayCut(-1) && this.body.move === 'walk';
-      if ((!may || !tie(this.api, this.isFirst('tie'), now)) && (may || this.reducedMotion || this.params.has('nocuts') || this.body.move === 'ride')) {
-        now();
-        this.audio.awaken();
-        this.fx.pop('각성', this.headPos(null).add(this.v3b.set(0, 0.5, 0)), 'gun', 1.6);
-      }
-    }
+    } else if (this.rage >= 100 && !this.cutDue) this.seeRed(); // (the last one of a lot is on the way down: after that)
     this.rage = THREE.MathUtils.clamp(this.rage, 0, 100);
     this.calmT += dt;
     if (this.mod.regen > 0 && this.calmT > 5) this.heal(this.mod.regen * dt);
@@ -3801,6 +3834,35 @@ export class Game {
   }
   private beat = 0;
   private beatT = 0;
+
+  /** 0..1, eased: how much of it can be seen; and what is left of the first moment of it. */
+  private redK = 0;
+  private surge = 0;
+  /** 각성: the tie goes round the head. In the middle of it all: nothing stops for it, the eyes stay where they are, and whoever hits meanwhile hits. */
+  private seeRed(): void {
+    this.cutAt = this.time;
+    this.awaken = 10;
+    this.surge = 1;
+    this.coachT = Math.min(this.coachT, 0.8);
+    this.player.tieOnHead(true);
+    this.vm.knot();
+    this.audio.awaken();
+    this.audio.synth('tieUp', (e) => {
+      e.sweep(0.2, 700, 2600, 1.6, 0.3, 0, 0.8);
+      e.noise(0.09, 2100, 1.4, 0.45, 'bandpass', 0.24);
+    });
+    this.fx.flash(0.3, 160, '#ff5a2a');
+    this.feel.addTrauma(0.35);
+    this.feel.punchFov(4);
+    if (this.fp) this.shout('각성', 0.3, 1.6);
+    else this.fx.pop('각성', this.headPos(null).add(this.v3b.set(0, 0.5, 0)), 'gun', 1.6);
+    const { motes } = this.fight;
+    for (let i = 0; i < 18; i += 1) {
+      const a = (i / 18) * Math.PI * 2;
+      const r = 1 + (i % 3) * 0.22;
+      motes.puff(this.pPos.x + Math.cos(a) * r, this.body.y + 0.08, this.pPos.y + Math.sin(a) * r, { vx: Math.cos(a) * 0.4, vy: 1.5 + (i % 3) * 0.6, vz: Math.sin(a) * 0.4, life: 0.55, size: 0.08, grow: 1.6, color: i % 2 ? '#ff7a3a' : '#ffd06a' });
+    }
+  }
 
   // ---------------------------------------------------------------- NPCs
 
@@ -4188,7 +4250,6 @@ export class Game {
               this.hitstop = Math.max(this.hitstop, 0.11);
               this.feel.addTrauma(0.35);
               this.feel.punchFov(3.5);
-              if (this.mayCut(12)) this.askCut(() => glory(this.api, o, 'thrown', { dur: 0.8, far: true }));
             }
           }
         }
@@ -4555,6 +4616,42 @@ export class Game {
     this.feel.applyCamera(this.camera);
   }
 
+  /** The body is at (x, z) now: how much of the way there is left to the eyes (`eyesOff`). `dt` is real time. */
+  private follow(x: number, z: number, dt: number): void {
+    const gone = Math.max(0, this.time - this.wasT);
+    this.wasT = this.time;
+    const sx = x - this.wasAt.x;
+    const sz = z - this.wasAt.y;
+    this.wasAt.set(x, z);
+    const step = Math.hypot(sx, sz);
+    if (step > 2.4 || this.backT > 0) this.eyesOff.set(0, 0); // another place altogether, or a scene was on
+    else {
+      // what its speed does not explain, nor what it did all along (carried by something); being held up explains itself
+      let ox = 0;
+      let oz = 0;
+      let odd = Infinity;
+      for (const v of [this.pVel, this.wasV]) {
+        let x1 = sx - v.x * gone;
+        let z1 = sz - v.y * gone;
+        const back = x1 * v.x + z1 * v.y;
+        if (back < 0) {
+          const k = back / v.lengthSq();
+          x1 -= v.x * k;
+          z1 -= v.y * k;
+        }
+        const q = Math.hypot(x1, z1);
+        if (q >= odd) continue;
+        odd = q;
+        ox = x1;
+        oz = z1;
+      }
+      if (odd > 0.05) this.eyesOff.set(this.eyesOff.x - ox, this.eyesOff.y - oz).clampLength(0, 1.3);
+    }
+    if (gone > 1e-3) this.wasV.set((this.wasV.x + sx / gone) / 2, (this.wasV.y + sz / gone) / 2);
+    this.eyesOff.multiplyScalar(Math.exp(-dt * 13));
+    if (this.eyesOff.lengthSq() < 1e-6) this.eyesOff.set(0, 0);
+  }
+
   /**
    * First person: the camera is the player's eyes at 1.6 m. Drag turns the head, walking bobs it,
    * the vehicle leans it. The player's collision radius keeps it out of walls and other heads;
@@ -4587,26 +4684,35 @@ export class Game {
     const fast = b.move === 'ride' ? THREE.MathUtils.clamp((this.pVel.length() - 7) * 1.05, 0, 15) : b.move === 'fly' ? 9 : b.move === 'slide' ? 7 : b.move === 'dash' ? 4 : this.player.run * 4.5;
     this.fovMove += ((this.pSeat || this.reducedMotion ? 0 : fast) - this.fovMove) * (1 - Math.exp(-dt * 9));
     this.camRoll *= Math.exp(-dt * 7);
-    if (b.move !== 'ride') this.camTilt *= Math.exp(-dt * 7);
+    this.rollNow += (this.camRoll - this.rollNow) * (1 - Math.exp(-dt * 48));
+    if (b.move !== 'ride') this.tiltTo *= Math.exp(-dt * 7);
+    this.camTilt += (this.tiltTo - this.camTilt) * (1 - Math.exp(-dt * 14)); // (a bend begins at once, a head does not)
     const walk = this.reducedMotion || this.pSeat ? 0 : this.player.walkAmount;
     const ph = this.player.walkPhase;
     const bobY = Math.sin(ph * 2) * (0.03 + 0.022 * this.player.run) * walk;
     const bobX = Math.cos(ph) * (0.02 + 0.016 * this.player.run) * walk;
     let y = eyes + bobY;
     if (room.ceil !== null) y = Math.min(y, room.ceil - 0.2);
+    const ex = this.pSeat ? this.pSeat.pos.x : this.pPos.x;
+    const ez = this.pSeat ? this.pSeat.pos.z : this.pPos.y;
+    this.follow(ex, ez, dt);
     // right = (-cos yaw, sin yaw)
-    this.camera.position.set(this.pPos.x - Math.cos(this.camYaw) * bobX, y, this.pPos.y + Math.sin(this.camYaw) * bobX);
+    this.camera.position.set(ex + this.eyesOff.x - Math.cos(this.camYaw) * bobX, y, ez + this.eyesOff.y + Math.sin(this.camYaw) * bobX);
     this.camPos.copy(this.camera.position);
     // braking / pulling away tips the head with the vehicle
     const lean = this.pSeat ? 0 : THREE.MathUtils.clamp(-room.accel * 0.006, -0.05, 0.05);
     const tip = this.reducedMotion ? 0 : lay;
     const calm = this.reducedMotion ? 0 : 1;
     // hanging: the head swings with the body; a round kick twists the shoulders; a slide leans back
-    const swingP = b.move === 'hang' ? -b.swing * 0.3 : 0;
-    const twist = this.leg === 'spin' ? Math.sin(this.legT * Math.PI * 2) * -0.24 : 0;
-    const roll = this.camRoll + this.camTilt + (b.move === 'slide' ? 0.075 : 0) + (b.move === 'hang' ? Math.sin(this.time * 2.1) * 0.02 : 0);
-    const pitch = this.camPitch + (-0.85 - this.camPitch) * tip + swingP * calm;
-    this.camera.rotation.set(-pitch + lean * Math.sin(this.camYaw), this.camYaw + Math.PI + twist * calm, Math.cos(ph) * (0.006 + 0.006 * this.player.run) * walk - lean * Math.cos(this.camYaw) + tip * 0.3 + roll * calm, 'YXZ');
+    const hang = b.move === 'hang';
+    this.hangP = hang ? -b.swing * 0.3 : this.hangP * Math.exp(-dt * 9);
+    this.hangK += ((hang ? 1 : 0) - this.hangK) * (1 - Math.exp(-dt * 10));
+    this.slideK += ((b.move === 'slide' ? 1 : 0) - this.slideK) * (1 - Math.exp(-dt * 16));
+    // (another blow may come before the round kick is all the way round: the shoulders come back, they do not jump)
+    this.twist = this.leg === 'spin' ? Math.sin(this.legT * Math.PI * 2) * -0.24 : Math.abs(this.twist) < 0.001 ? 0 : this.twist * Math.exp(-dt * 16);
+    const roll = this.rollNow + this.camTilt + this.slideK * 0.075 + this.hangK * Math.sin(this.time * 2.1) * 0.02;
+    const pitch = this.camPitch + (-0.85 - this.camPitch) * tip + this.hangP * calm;
+    this.camera.rotation.set(-pitch + lean * Math.sin(this.camYaw), this.camYaw + Math.PI + this.twist * calm, Math.cos(ph) * (0.006 + 0.006 * this.player.run) * walk - lean * Math.cos(this.camYaw) + tip * 0.3 + roll * calm, 'YXZ');
     if (this.backT > 0) {
       this.backT -= dt;
       const k = THREE.MathUtils.smoothstep(this.backT / 0.3, 0, 1);
@@ -4894,7 +5000,7 @@ export class Game {
 
     // Sleepiness: vignette + closing eyelids
     const sl = this.sleepy / 100;
-    this.el['vignette'].style.opacity = String(Math.min(0.85, sl * 0.9 + (this.awaken > 0 ? 0.3 : 0)));
+    this.el['vignette'].style.opacity = Math.min(0.85, sl * 0.9 + (this.awaken > 0 ? 0.3 + this.surge * 0.5 : 0)).toFixed(3);
     this.el['vignette'].classList.toggle('red', this.awaken > 0);
     const lid = Math.max(this.dozeLid, sl > 0.65 ? ((sl - 0.65) / 0.35) * (0.55 + Math.sin(this.time * 1.3) * 0.12) : 0);
     this.el['lid-top'].style.transform = `translateY(${-100 + lid * 100}%)`;
@@ -5117,13 +5223,17 @@ export class Game {
         g.check = { id, stats: { ...g.stats, taught: g.forceCount, strikes: g.strikes }, time: g.playTime };
       },
       mayCut: (gap) => g.mayCut(gap),
+      mayShow: () => g.mayShow(),
+      shown: () => {
+        g.shownAt = g.time;
+      },
       lastDown: (n) => g.lastDown(n),
       aim: (yaw, pitch) => {
         g.camYaw = yaw;
         if (pitch !== undefined) g.camPitch = pitch;
       },
       tilt: (roll) => {
-        g.camTilt = roll;
+        g.tiltTo = roll;
       },
       swing: (leg, dur = 0.4) => g.swing(leg, dur),
       reload: (n = 1) => {
@@ -5169,6 +5279,13 @@ export class Game {
         return true;
       },
     };
+  }
+
+  /** A big word that stays before the eyes, `y` above the middle: a place ahead would be run past at once. */
+  private shout(text: string, y: number, scale: number): void {
+    const at = new THREE.Vector3();
+    const here = (): THREE.Vector3 => this.vm.toWorld(this.camera, 0, y, -1, at);
+    this.fx.pop(text, here(), 'gun', scale, here);
   }
 
   private headPos(n: Npc | null): THREE.Vector3 {
@@ -5301,9 +5418,7 @@ export class Game {
       /** One of the short ones (cuts.ts), now. */
       cut: (what: string, how: BlowKind = 'front') => {
         const n = [...this.npcs].reverse().find((q) => q.f && q.f.state !== 'ko' && q.state !== 'gone');
-        if (what === 'tie') tie(this.api, this.isFirst('tie'), () => this.player.tieOnHead(true));
-        else if (what === 'gun') bang(this.api, this.isFirst('gun'), (at) => this.goesOff(at));
-        else if (what === 'back') back(this.api, () => this.upAgain());
+        if (what === 'back') back(this.api, () => this.upAgain());
         else if (what === 'fall') fall(this.api, n ?? null, () => this.isDown());
         else if (what === 'fury' && n?.f?.duel) {
           n.f.duel.fury = 2;
@@ -5347,6 +5462,10 @@ export class Game {
       visit: (where?: Aside) => this.visit(where),
       /** For the little films: the clock stands still, and every tick() is one picture. */
       film: (on: boolean) => (on ? this.loop.stop() : this.loop.start()),
+      /** Draw with this part of the pixels (needs ?fixedres, or the governor takes it back). */
+      sharp: (k: number) => {
+        this.quality.scale = k;
+      },
       tick: (dt: number, n = 2) => {
         for (let i = 0; i < n; i += 1) this.update(dt / n);
         this.render();

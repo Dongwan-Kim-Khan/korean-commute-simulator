@@ -128,7 +128,6 @@ export class MondayZone implements Zone {
   private laneT = -1;
   private laneFrom = 0;
   private laneTo = 0;
-  private laneV = 0;
   private things!: Things;
   private brawl: Brawl | null = null;
   /** Everybody the player has met on this bus so far, and those still asleep in their seats. */
@@ -364,7 +363,6 @@ export class MondayZone implements Zone {
     this.brakeT = -1;
     this.lane = 0;
     this.laneT = -1;
-    this.laneV = 0;
     this.wave = 0;
     this.talked = 0;
     this.told = 0;
@@ -1017,21 +1015,20 @@ export class MondayZone implements Zone {
       game.audio.blinker(0.01, true);
     }
     if (this.laneT >= 0) {
-      const T = 1.7;
-      const was = this.lane;
+      const T = 1.8;
       this.laneT += dt;
       const q = Math.min(1, this.laneT / T);
-      this.lane = this.laneFrom + (this.laneTo - this.laneFrom) * q * q * (3 - 2 * q);
-      const lv = dt > 0 ? (this.lane - was) / dt : 0;
-      const la = dt > 0 ? (lv - this.laneV) / dt : 0;
-      this.laneV = lv;
+      const far = this.laneTo - this.laneFrom;
+      this.lane = this.laneFrom + far * q * q * q * (10 + q * (6 * q - 15));
+      // how hard it goes sideways, from the curve itself: divided by a moment in which time all but stands still (a blow
+      // that lands) the difference of two pictures threw the view over by up to thirty degrees, for that one picture
+      const la = (far * 60 * q * (1 + q * (2 * q - 3))) / (T * T);
       // the street goes one way, whatever stands on the bus the same way, a little
       if (game.body.move === 'walk') game.player.vel.y += THREE.MathUtils.clamp(la, -8, 8) * dt * 0.55;
       for (const n of game.npcs) if (n.f && n.room === this.rooms.bus && n.standing) n.f.push.y += THREE.MathUtils.clamp(la, -8, 8) * dt * 0.5;
       game.tilt(-la * 0.006);
       if (q >= 1) {
         this.laneT = -1;
-        this.laneV = 0;
         game.tilt(0);
       }
     }

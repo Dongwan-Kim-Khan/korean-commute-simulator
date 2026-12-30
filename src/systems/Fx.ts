@@ -244,14 +244,14 @@ export class Fx {
   }
 
   /** Big Korean onomatopoeia that pops at a world point. */
-  pop(text: string, pos: THREE.Vector3, style: PopStyle = 'hit', scale = 1): void {
+  pop(text: string, pos: THREE.Vector3, style: PopStyle = 'hit', scale = 1, follow: (() => THREE.Vector3) | null = null): void {
     const el = document.createElement('div');
     el.className = `pop pop-${style}`;
     el.textContent = text;
     el.style.setProperty('--s', String(scale));
     el.style.setProperty('--r', `${(Math.sin(pos.x * 13 + pos.z * 7) * 12).toFixed(1)}deg`);
     this.layer.appendChild(el);
-    this.overlays.push({ el, pos: pos.clone(), follow: null, life: 0.9, maxLife: 0.9, offsetY: 0 });
+    this.overlays.push({ el, pos: pos.clone(), follow, life: 0.9, maxLife: 0.9, offsetY: 0 });
   }
 
   /** Speech bubble that follows a moving point. */

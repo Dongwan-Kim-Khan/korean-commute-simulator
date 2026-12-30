@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SKY_ORDER } from './Baked';
 
 /** What hangs in the air over the food alley: rain and its splashes, steam from every pot, the sky over the roofs. */
 
@@ -311,7 +312,7 @@ export class AlleySky {
     this.m = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uFlash: { value: 0 } } });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 24), this.m);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = -20;
+    this.mesh.renderOrder = SKY_ORDER;
   }
 
   update(time: number, flash: number): void {

@@ -54,6 +54,39 @@ const STOPS: Stop[] = [
 ];
 const WHO: Partial<Record<Role, VillainId>> = { panel: 'allfloors', party: 'round2', close: 'doorbtn', trolley: 'cart', bag: 'turtle', mine: 'getoff' };
 type Phase = 'shut' | 'go' | 'open' | 'full' | 'dark' | 'boss' | 'dizzy' | 'out';
+/** Three who are in it already, right at the back. */
+const ABOARD: readonly [Role, number, number][] = [['quiet', 126.45, 9.1], ['quiet', 126.5, 11.9], ['mine', 126.5, 10.3]];
+
+/** What people have on who are nobody in particular. */
+function look(g: GameApi, role: Role): Partial<PersonLook> {
+  const base = { ...foeLook(g), phone: false, backpack: undefined, scarf: undefined, mask: false, earphones: false, glasses: false, gloves: undefined, headband: undefined };
+  switch (role) {
+    case 'tired':
+      return { ...base, outfit: 'hoodie', top: pick(() => g.rng(), ['#8d96a6', '#6f7f92', '#9a8f86']), glasses: g.rng() < 0.6, darkCircles: true, eyes: 0.55 };
+    case 'cup':
+      return { ...base, outfit: 'casual', lanyard: '#3c6fc0' };
+    case 'bow':
+      return { ...base, outfit: 'suit', top: '#262b3a', tie: '#3c6fc0', lanyard: '#e0a52e' };
+    default:
+      return { ...base, outfit: pick(() => g.rng(), ['casual', 'suit', 'coat'] as const) };
+  }
+}
+
+/** Somebody for the lift, on their feet and out for nobody. */
+function make(game: GameApi, zone: Tuesday, role: Role, room: Room, x: number, z: number, i: number): Npc {
+  const id = WHO[role];
+  const yaw = room === zone.world.rooms.lift ? -Math.PI / 2 : Math.PI / 2;
+  const plain = { sight: 0, lines: [], yaw };
+  const n = id ? spawnVillain(game, zone, id, room, x, z, role === 'party' ? team(game, i, plain) : { ...plain, bare: true }) : game.spawnNpc('none', { ...game.randomLook('stand'), ...look(game, role) }, x, z, yaw, room, zone);
+  n.f = null;
+  n.state = 'stand';
+  return n;
+}
+
+/** The three who are in it already: made before the doors open, so that they see who is coming. */
+export function aboard(game: GameApi, zone: Tuesday): Npc[] {
+  return ABOARD.map(([role, x, z], i) => make(game, zone, role, zone.world.rooms.lift, x, z, i));
+}
 
 export class Lift extends Part {
   private phase: Phase = 'shut';
@@ -79,7 +112,8 @@ export class Lift extends Part {
   private chaser: { n: Npc; ride: THREE.Group; x: number; hit: boolean } | null = null;
   private readonly cabin: Room;
 
-  constructor(game: GameApi, zone: Tuesday, private readonly from: string | null) {
+  /** `there` = who is in it already, if the player has just come down the corridor. */
+  constructor(game: GameApi, zone: Tuesday, private readonly from: string | null, there: Npc[] = []) {
     super(game, zone);
     const w = zone.world;
     this.cabin = w.rooms.lift;
@@ -93,9 +127,7 @@ export class Lift extends Part {
       w.show('lift', 'fF');
       w.write('floor', 'F');
     } else {
-      // three who were in it already, right at the back
-      const at: [number, number][] = [[126.45, 9.1], [126.5, 11.9], [126.5, 10.3]];
-      for (const [i, [x, z]] of at.entries()) this.add(i === 2 ? 'mine' : 'quiet', this.cabin, x, z, 'stay', i);
+      for (const [i, [role, x, z]] of ABOARD.entries()) this.add(role, this.cabin, x, z, 'stay', i, there[i]);
       w.door = 1;
       w.doorWant = 1;
     }
@@ -104,30 +136,9 @@ export class Lift extends Part {
 
   // ---------------------------------------------------------------- people
 
-  /** What people have on who are nobody in particular. */
-  private look(role: Role): Partial<PersonLook> {
-    const g = this.game;
-    const base = { ...foeLook(g), phone: false, backpack: undefined, scarf: undefined, mask: false, earphones: false, glasses: false, gloves: undefined, headband: undefined };
-    switch (role) {
-      case 'tired':
-        return { ...base, outfit: 'hoodie', top: pick(() => g.rng(), ['#8d96a6', '#6f7f92', '#9a8f86']), glasses: g.rng() < 0.6, darkCircles: true, eyes: 0.55 };
-      case 'cup':
-        return { ...base, outfit: 'casual', lanyard: '#3c6fc0' };
-      case 'bow':
-        return { ...base, outfit: 'suit', top: '#262b3a', tie: '#3c6fc0', lanyard: '#e0a52e' };
-      default:
-        return { ...base, outfit: pick(() => g.rng(), ['casual', 'suit', 'coat'] as const) };
-    }
-  }
-
-  private add(role: Role, room: Room, x: number, z: number, state: Rider['state'], i = 0): Rider {
+  private add(role: Role, room: Room, x: number, z: number, state: Rider['state'], i = 0, there?: Npc): Rider {
     const { game, zone } = this;
-    const id = WHO[role];
-    const yaw = room === this.cabin ? -Math.PI / 2 : Math.PI / 2;
-    const plain = { sight: 0, lines: [], yaw };
-    const n = id ? spawnVillain(game, zone, id, room, x, z, role === 'party' ? team(game, i, plain) : { ...plain, bare: true }) : game.spawnNpc('none', { ...game.randomLook('stand'), ...this.look(role) }, x, z, yaw, room, zone);
-    n.f = null;
-    n.state = 'stand';
+    const n = there ?? make(game, zone, role, room, x, z, i);
     const r: Rider = { n, role, size: role === 'trolley' ? 3 : 1, state, slot: new THREE.Vector2(x, z), way: [], t: -i * 0.35, been: state === 'stay', thing: null };
     if (role === 'trolley') {
       const t = zone.world.thing('trolley');

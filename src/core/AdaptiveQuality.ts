@@ -5,6 +5,10 @@
  * Why it judges like this:
  * - A window is one second of play. Its median is compared with the display's refresh interval, so a
  *   60 Hz screen and a 90 Hz phone are judged by what they could do, not by a fixed fps number.
+ * - A browser hands pictures out on the beat of the screen. A chip that needs 19 ms per picture shows as 16.7, 16.7 .. 33.3:
+ *   the median calls that fine, the eye sees a jerk every seventh picture. So the pictures that missed their turn count as
+ *   well: many of them after three seconds, a few of them only after ten, because other programs make a few late on any
+ *   machine, and those have nothing to do with the scale.
  * - A window with one or two hitch frames (a shader link, a spawn) says nothing about steady speed: skipped.
  *   The seconds after the start, a zone change or a tab return are skipped too (call hold()).
  * - A step down needs two slow windows in a row. After one the climb waits a minute, and the wait triples
@@ -20,7 +24,20 @@ const MIN_FRAMES = 6;
 /** Slow above this many refresh intervals, fits at or below FITS. In between: neither, nothing moves. */
 const SLOW = 1.08;
 const FITS = 1.04;
+/** A picture this many refresh intervals after the one before it is late. */
+const LATE = 1.6;
+/** Share of late pictures that is slow: at once, or when it stays so for longer. A scale that is new has to do as well as FEW. */
+const MANY = 0.12;
+const MANY_WINDOWS = 3;
+const SOME = 0.06;
+const SOME_WINDOWS = 10;
+const FEW = 0.025;
+/** A step down has helped when no more than this part of the late ones is left. */
+const LATE_LEFT = 0.5;
 const STEP_DOWN = 0.9;
+/** One picture in five late: a small step would not do, and if a big one does not help, nothing of the kind will. */
+const LOTS = 0.2;
+const STEP_DOWN_BIG = 0.8;
 const STEP_UP = 0.05;
 const FLOOR = 0.55;
 const AFTER_STEP_MS = 600;
@@ -59,6 +76,10 @@ export class AdaptiveQuality {
   private winRender: number[] = [];
   private winTime = 0;
   private hitches = 0;
+  /** Share of late pictures in each of the last windows at this scale. */
+  private lates: number[] = [];
+  /** The scale is new: the share of late ones it may have (null: it has been good for a while). */
+  private bar: number | null = null;
   private calm: number[] = [];
   private slowRun = 0;
   private goodRun = 0;
@@ -67,8 +88,8 @@ export class AdaptiveQuality {
   private retryAt = 0;
   private retryWait = RETRY_MS;
   private lastMove: { dir: 'up' | 'down'; from: number; to: number } | null = null;
-  /** Set by a step down until the next window says whether it helped. */
-  private probe: { pre: number } | null = null;
+  /** Set by a step down until the windows after it say whether it helped; `late` when it was for the late ones. */
+  private probe: { pre: number; late: number; big: boolean } | null = null;
   private futile = 0;
   private futileFrom = 1;
   private lockUntil = 0;
@@ -88,6 +109,7 @@ export class AdaptiveQuality {
   hold(ms = 2000): void {
     this.hold_ = Math.max(this.hold_, ms);
     this.clearWindow();
+    this.lates.length = 0;
     this.slowRun = 0;
     this.goodRun = 0;
     this.probe = null;
@@ -134,6 +156,13 @@ export class AdaptiveQuality {
     return best;
   }
 
+  /** Share of late pictures over the last `n` windows, without the worst of them (one bad second is not the machine); -1: too early to say. */
+  private late(n: number): number {
+    if (this.lates.length < n) return -1;
+    const last = this.lates.slice(-n);
+    return (last.reduce((a, b) => a + b, 0) - Math.max(...last)) / (n - 1);
+  }
+
   private judge(): void {
     if (this.win.length < MIN_FRAMES) return;
     // one or two hitch frames: the window is not a steady-state sample; more means the device is just slow
@@ -141,12 +170,23 @@ export class AdaptiveQuality {
     const m = median(this.win);
     const render = median(this.winRender);
     const refresh = this.refresh();
-    const slow = m > refresh * SLOW;
-    const fits = m <= refresh * FITS;
+    this.lates.push(this.win.filter((ms) => ms > refresh * LATE).length / this.win.length);
+    if (this.lates.length > SOME_WINDOWS) this.lates.shift();
+    const drags = m > refresh * SLOW;
+    const now = this.late(MANY_WINDOWS);
+    const long = this.late(SOME_WINDOWS);
+    const many = now >= MANY;
+    const some = long > (this.bar ?? SOME);
+    const late = many ? now : long;
+    const slow = drags || many || some;
+    const fits = m <= refresh * FITS && long >= 0 && long <= FEW;
+    if (long >= 0 && !slow) this.bar = null;
 
     if (this.probe) {
-      const gain = (this.probe.pre - m) / this.probe.pre;
-      this.futile = slow && gain < MIN_GAIN ? this.futile + 1 : 0;
+      const { pre, late: before, big } = this.probe;
+      if (before > 0 && !drags && late < 0) return; // too early to say
+      const helped = before > 0 && !drags ? late <= before * LATE_LEFT : (pre - m) / pre >= MIN_GAIN;
+      this.futile = slow && !helped ? this.futile + (big ? FUTILE_STEPS : 1) : 0;
       this.probe = null;
       if (this.futile >= FUTILE_STEPS) {
         this.giveUp(m, render);
@@ -157,10 +197,10 @@ export class AdaptiveQuality {
     if (slow) {
       this.slowRun += 1;
       this.goodRun = 0;
-      if (this.slowRun < SLOW_WINDOWS) return;
+      if (this.slowRun < SLOW_WINDOWS && !many && !some) return;
       this.slowRun = 0;
       if (this.scale > FLOOR + 1e-6) {
-        if (!this.locked) this.stepDown(m);
+        if (!this.locked) this.stepDown(m, drags ? 0 : late);
       } else if (!this.lite && this.cpuBound(m, render)) {
         this.raiseLite();
       }
@@ -171,6 +211,7 @@ export class AdaptiveQuality {
       if (this.goodRun >= GOOD_WINDOWS && this.scale < 1 && !this.locked && this.clock >= this.retryAt) {
         this.goodRun = 0;
         this.setScale(target, 'up');
+        this.bar = FEW + long;
       }
     } else {
       this.slowRun = 0;
@@ -182,15 +223,17 @@ export class AdaptiveQuality {
     return render >= frame * CPU_SHARE && render >= CPU_MS;
   }
 
-  private stepDown(median: number): void {
+  private stepDown(median: number, late: number): void {
     if (this.futile === 0) this.futileFrom = this.scale;
     // a climb that failed goes back to where it came from; any other slowness takes a bigger step
     const failedClimb = this.lastMove?.dir === 'up' && this.lastMove.to === this.scale ? this.lastMove : null;
     this.retryWait = this.failed === this.scale ? Math.min(this.retryWait * 3, RETRY_MAX_MS) : RETRY_MS;
     this.failed = this.scale;
     this.retryAt = this.clock + this.retryWait;
-    this.setScale(failedClimb ? failedClimb.from : Math.max(FLOOR, Math.floor((this.scale * STEP_DOWN) / 0.05 + 1e-6) * 0.05), 'down');
-    this.probe = { pre: median };
+    const big = late >= LOTS;
+    this.setScale(failedClimb ? failedClimb.from : Math.max(FLOOR, Math.floor((this.scale * (big ? STEP_DOWN_BIG : STEP_DOWN)) / 0.05 + 1e-6) * 0.05), 'down');
+    this.bar = FEW;
+    this.probe = { pre: median, late, big };
   }
 
   /** Shrinking has not helped twice: undo it, stop trying for a while, and lighten the CPU side if that is the cost. */
@@ -198,6 +241,7 @@ export class AdaptiveQuality {
     this.futile = 0;
     this.slowRun = 0;
     this.setScale(this.futileFrom, 'up');
+    this.bar = null;
     this.lastMove = null;
     this.failed = 2;
     this.lockUntil = this.clock + this.lockWait;
@@ -219,6 +263,7 @@ export class AdaptiveQuality {
     this.scale = +snapped.toFixed(2);
     this.changes += 1;
     this.lastMove = { dir, from, to: this.scale };
+    this.lates.length = 0;
     this.hold_ = Math.max(this.hold_, AFTER_STEP_MS);
   }
 }

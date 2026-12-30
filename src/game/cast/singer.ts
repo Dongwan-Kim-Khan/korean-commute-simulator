@@ -5,10 +5,11 @@ import { shape } from '../../entities/Person';
 import { defineProp, makeProp } from '../../entities/Props';
 import { softBox } from '../../entities/Toy';
 import type { Ask, Move } from '../Fight';
+import { MIRRORED } from '../../world/AlleyWorld';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
 import type { VillainDef } from './def';
-import { clamp01, ease, hand, lose, loud, mutter, pan, spot, TAU } from './kit';
+import { clamp01, ease, hand, lose, loud, mutter, pan, spot, TAU, WARM } from './kit';
 
 /**
  * 마이크 안 놓는 사람. Every attack is something a singer asks of the room:
@@ -89,6 +90,14 @@ function swooshShape(): THREE.BufferGeometry {
   g.setIndex(idx);
   return g;
 }
+const swooshMat = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: '#ffd34a', vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+WARM.push(() => {
+  const m = new THREE.Mesh(swooshShape(), swooshMat());
+  m.scale.setScalar(0.01);
+  // the wet road has a picture of it too
+  m.layers.enable(MIRRORED);
+  return m;
+});
 
 /** A voice: a buzz through the shape of a mouth, always a little beside the note. */
 export function sing(game: GameApi, at: number, f: number, dur: number, gain: number, o: { to?: number; delay?: number; vib?: number; mouth?: [number, number, number] } = {}): void {
@@ -328,7 +337,7 @@ export const singer: VillainDef = {
     const mic = makeProp('stageMic');
     mic.scale.setScalar(1.9);
     const line = new Hose(18, 5, () => '#20222c', 0.1);
-    const swoosh = new THREE.Mesh(swooshShape(), new THREE.MeshBasicMaterial({ color: '#ffd34a', vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    const swoosh = new THREE.Mesh(swooshShape(), swooshMat());
     swoosh.visible = false;
     group.add(mic, line.mesh, swoosh);
     n.person.root.add(group);

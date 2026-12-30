@@ -5,8 +5,8 @@ import { easeMood, handToy, makeRig, Sink, softBox, toyMaterial, type MoodName, 
 
 /**
  * First-person body. The player never sees a face: two arms with real fingers, two legs, the special item
- * (부장님 총) and the headband tails while 각성. What the hands and feet do is most of what a move
- * feels like: they pump while running, float in the air, grip a strap overhead, throw a punch-up guard.
+ * (부장님 총), the tie on its way up round the head and its tails while 각성. What the hands and feet do is most of
+ * what a move feels like: they pump while running, float in the air, grip a strap overhead, throw a punch-up guard.
  *
  * Everything lives in its own tiny scene in camera space (x right, y up, -z forward) and is drawn after the
  * world with the depth buffer cleared, so nothing ever sinks into a wall or a passenger's head. The FOV is
@@ -19,6 +19,8 @@ export type MoveKind = 'walk' | 'air' | 'slide' | 'fly' | 'hang' | 'dash' | 'dow
 export type LegKind = 'none' | 'front' | 'left' | 'spin' | 'fly' | 'slide' | 'both' | 'push' | 'mule' | 'knee' | 'axe' | 'jab' | 'cross' | 'hookL' | 'hookR' | 'head' | 'bag';
 /** Done with the arms: the legs stay where they are. */
 const ARMS: ReadonlySet<LegKind> = new Set<LegKind>(['jab', 'cross', 'hookL', 'hookR', 'head', 'bag']);
+/** ... and of those the ones for which the right hand has to be empty. */
+export const RIGHT_HAND: ReadonlySet<LegKind> = new Set<LegKind>(['cross', 'hookR', 'head', 'knee', 'bag']);
 
 export interface ViewState {
   aspect: number;
@@ -104,6 +106,10 @@ const FINGERS: { x: number; len: number; r: number }[] = [
   { x: 0.0345, len: 0.05, r: 0.013 },
 ];
 const KNUCKLE_Z = -0.1;
+/** How high the hand with the raised gun is, of half the picture: so that the whole gun is in it. */
+const GUN_UP = -0.14;
+/** Seconds for getting the tie from the collar up round the head. */
+const KNOT = 0.46;
 /** Hands live in camera space: their light always comes over the left shoulder. */
 const KEY_DIR: [number, number, number] = [-0.5, 0.72, 0.48];
 
@@ -342,6 +348,9 @@ export class ViewModel {
   private reachT = 0;
   private throwT = 0;
   private slapT = 0;
+  private knotT = 0;
+  /** The tie between the two fists on its way up, one metre of it. */
+  private readonly tie: THREE.Mesh;
   private bandK = 0;
   private landK = 0;
   private lastMove: MoveKind = 'walk';
@@ -366,6 +375,7 @@ export class ViewModel {
     this.legR.build(STYLE, this.skinMat);
     this.legL.build(STYLE, this.skinMat);
     this.buildBand(STYLE);
+    this.tie = this.buildTie(STYLE);
     this.buildBag();
   }
 
@@ -466,6 +476,27 @@ export class ViewModel {
     this.band.visible = false;
   }
 
+  /** Pulled tight from the left to the right, with its stripes. */
+  private buildTie(s: Style): THREE.Mesh {
+    const k = new Sink();
+    const n = 26;
+    const h = 0.021;
+    for (let i = 0; i < n; i += 1) {
+      const [a, b] = [i / n - 0.5, (i + 1) / n - 0.5];
+      const lean = 0.013;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([a - lean, -h, 0, b - lean, -h, 0, b + lean, h, 0, a + lean, h, 0], 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      k.add(g, i % 4 === 3 ? s.bandMark : s.band);
+    }
+    const m = new THREE.Mesh(k.build(false), this.bandMat);
+    m.frustumCulled = false;
+    m.visible = false;
+    this.scene.add(m);
+    return m;
+  }
+
   /** The wind of the run in the two ends. */
   private wave(tail: THREE.Mesh, i: number, time: number, walk: number): void {
     const p = tail.geometry.attributes.position as THREE.BufferAttribute;
@@ -514,11 +545,17 @@ export class ViewModel {
     this.slapT = 0.26;
   }
 
+  /** 각성: up with the tie, over the eyes and tight round the head. Whatever else the hands have to do goes first. */
+  knot(): void {
+    this.knotT = KNOT;
+  }
+
   /** A new run starts with idle hands: no half-played reach or throw. */
   reset(): void {
     this.reachT = 0;
     this.throwT = 0;
     this.slapT = 0;
+    this.knotT = 0;
     this.landK = 0;
     this.carry(null);
     this.basket.visible = false;
@@ -527,6 +564,11 @@ export class ViewModel {
   /** World position of a camera-space point of the hands (muzzle, carried item). */
   toWorld(worldCamera: THREE.Camera, x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 {
     return worldCamera.localToWorld(out.set(x, y, z));
+  }
+  /** Where the muzzle of the raised gun is in the world: the hands are seen through a lens of their own. */
+  muzzle(world: THREE.PerspectiveCamera, out: THREE.Vector3): THREE.Vector3 {
+    const k = Math.tan((world.fov * Math.PI) / 360) / Math.tan((this.camera.fov * Math.PI) / 360);
+    return this.toWorld(world, Math.min(0.17, this.hw * 0.5) * k, (this.hh * GUN_UP + 0.27) * k, -0.54, out);
   }
 
   update(dt: number, s: ViewState): void {
@@ -546,6 +588,7 @@ export class ViewModel {
     this.reachT = Math.max(0, this.reachT - dt);
     this.throwT = Math.max(0, this.throwT - dt);
     this.slapT = Math.max(0, this.slapT - dt);
+    this.knotT = Math.max(0, this.knotT - dt);
     if (this.lastMove === 'air' && s.move === 'walk') this.landK = 1;
     this.lastMove = s.move;
     this.landK = Math.max(0, this.landK - dt * 5);
@@ -684,6 +727,17 @@ export class ViewModel {
       rate = 14;
     }
 
+    // ---- the tie: from the collar up over the eyes, and a tug to both sides
+    const free = s.hold === 'none' && !this.basketOn && s.hurt < 0.3 && s.special <= 0.02 && s.load <= 0 && s.move !== 'hang' && s.move !== 'ride' && !ARMS.has(s.leg) && s.leg !== 'knee';
+    const tying = this.knotT > 0 && free;
+    if (tying) {
+      const q = 1 - this.knotT / KNOT;
+      const up = THREE.MathUtils.smoothstep(q, 0, 0.5);
+      const tug = q > 0.56 ? Math.sin(((q - 0.56) / 0.44) * Math.PI) : 0;
+      for (const a of [R, L]) set(a, restX * (0.42 + up * 0.62) + tug * 0.05, hh * (-0.52 + up * 1.24) + tug * 0.012, -0.47, 1.0 + up * 0.2, 0.3 + tug * 0.2, -0.45 + up * 0.2, 0.97);
+      rate = 32;
+    }
+
     // ---- fists, the forehead, the bag
     const T = THREE.MathUtils.clamp(s.legT, 0, 1);
     // out in a flash, there for a beat, back without hurry
@@ -735,11 +789,11 @@ export class ViewModel {
 
     // ---- special
     let gunOn = false;
-    if (s.special > 0.02) {
+    if (s.special > 0.02 && !bagOn) {
       // 부장님 총: the arm goes straight up, the barrel at the ceiling
       const q = Math.min(1, s.special * 1.6);
-      set(R, Math.min(0.17, hw * 0.5), -hh * 0.6 + q * hh * 0.8, -0.56, 0.45 + q * 0.95 + s.recoil * 0.24, 0.42 - q * 0.3, -0.12, 0.9);
-      rate = 26;
+      set(R, Math.min(0.17, hw * 0.5), hh * (-0.8 + q * (0.8 + GUN_UP)) + s.recoil * 0.02, -0.56, 0.45 + q * 0.95 + s.recoil * 0.24, 0.42 - q * 0.3, -0.12, 0.9);
+      rate = 34;
       gunOn = true;
     }
     this.gun.visible = gunOn;
@@ -767,8 +821,21 @@ export class ViewModel {
       this.basket.rotation.set(0.5 + Math.sin(s.phase) * 0.03 * w, 0.3, Math.cos(s.phase) * 0.04 * w + Math.sin(this.basketK * 12) * this.basketK * 0.06);
     }
 
+    // the tie between the two fists
+    this.tie.visible = tying && this.knotT > KNOT * 0.2;
+    if (this.tie.visible) {
+      R.grip.updateWorldMatrix(true, false);
+      L.grip.updateWorldMatrix(true, false);
+      VA.setFromMatrixPosition(R.grip.matrixWorld);
+      VB.setFromMatrixPosition(L.grip.matrixWorld);
+      this.tie.position.lerpVectors(VA, VB, 0.5);
+      VA.sub(VB);
+      this.tie.rotation.set(0, -Math.atan2(VA.z, VA.x), Math.atan2(VA.y, VA.x), 'YZX');
+      this.tie.scale.set(VA.length(), 1, 1);
+    }
+
     // ---- 각성: the tie is tied round the head, its tails whip at the top right
-    this.bandK += ((s.awaken ? 1 : 0) - this.bandK) * (1 - Math.exp(-dt * 8));
+    this.bandK += ((s.awaken && this.knotT < KNOT * 0.35 ? 1 : 0) - this.bandK) * (1 - Math.exp(-dt * 11));
     this.band.visible = this.bandK > 0.02;
     if (this.band.visible) {
       // out of the way of everything that matters: the upper right corner, blown outward

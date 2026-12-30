@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { Npc } from '../entities/Npc';
 import type { OwnPose, Person } from '../entities/Person';
 import { defineProp, makeProp } from '../entities/Props';
-import { softBox } from '../entities/Toy';
 import type { Room } from '../world/Rooms';
 import { foot, hand, WARM } from './cast/kit';
 import { even, Floor, late, quick, type Act, type Key } from './Cine';
@@ -11,34 +10,27 @@ import { settle, Stage } from './stage';
 import type { GameApi } from './zone';
 
 /**
- * The short ones: a second or two in which the camera leaves the player's eyes in the middle of it all. Somebody big has
- * more in him than it looked; the last one of a lot goes over; a blow is answered; the tie goes round the head; and the
- * floor comes up. Whoever is not in the way of anything keeps their place: everything is where it was afterwards.
+ * The short ones: a second or two in which the camera leaves the player's eyes. Somebody big has more in him than it
+ * looked; a blow of his is answered; a pill goes down; the floor comes up; and once in a while the last one of a lot goes
+ * over. Whoever is not in the way of anything keeps their place: everything is where it was afterwards.
+ *
+ * They belong to those with a name. People without one are seen from outside every few minutes at most (Game.mayShow), and
+ * never while there are others on their feet. Nor does anything the player does in the middle of a fight belong here: the
+ * gun and the tie are seen through their own eyes (Game.warningShot, Game.seeRed). Or the fight comes to a halt every time.
  */
 
 declare module '../entities/Props' {
   interface PropNames {
-    chiefGun: 1;
     pill: 1;
   }
 }
-/** The 부장님 총 as others see it: the grip at the origin, the barrel along +z. */
-defineProp('chiefGun', (k, at) => {
-  const dark = '#2a2d36';
-  k.add(softBox(0.05, 0.062, 0.27, 0.25, 14), dark, at(0, 0.07, 0.1));
-  k.add(softBox(0.044, 0.12, 0.062, 0.35, 12), '#5a3d2c', at(0, 0.0, -0.005, 1, 1, 1, 0.22, 0, 0));
-  k.add(new THREE.TorusGeometry(0.023, 0.006, 6, 14), dark, at(0, 0.03, 0.052, 1, 1, 1, 0, Math.PI / 2, 0));
-  k.add(new THREE.CylinderGeometry(0.013, 0.013, 0.016, 12).rotateX(Math.PI / 2), '#0f1014', at(0, 0.075, 0.24));
-  k.add(softBox(0.014, 0.018, 0.026, 0.4, 8), '#e0b050', at(0, 0.108, 0.21));
-});
 /** 우황청심환, in its gold paper. */
 defineProp('pill', (k, at) => {
   k.add(new THREE.SphereGeometry(0.036, 16, 12), '#e8b93c', at(0, 0, 0));
   k.add(new THREE.TorusGeometry(0.036, 0.004, 5, 18), '#fff0b0', at(0, 0, 0, 1, 1, 1, 0.5, 0.3, 0));
 });
 WARM.push(() => {
-  const g = new THREE.Group();
-  g.add(makeProp('chiefGun'), makeProp('pill'));
+  const g = makeProp('pill');
   g.scale.setScalar(0.01);
   return g;
 });
@@ -315,9 +307,9 @@ const REELS: OwnPose = (p, t) => {
 let angle = Math.floor(Math.random() * 4);
 /**
  * Somebody goes over (or, `reel`, only back), and the whole of it is seen: another side of it every time. `dur` real
- * seconds; the player stands where they stood when it is over.
+ * seconds; the player stands where they stood when it is over. False = there is no place here to see it from.
  */
-export function glory(game: GameApi, n: Npc, kind: BlowKind, o: { dur?: number; reel?: boolean; far?: boolean } = {}, done?: () => void): void {
+export function glory(game: GameApi, n: Npc, kind: BlowKind, o: { dur?: number; reel?: boolean } = {}, done?: () => void): boolean {
   const dur = o.dur ?? 0.95;
   const { pos } = game.player;
   const { cine } = game;
@@ -377,7 +369,7 @@ export function glory(game: GameApi, n: Npc, kind: BlowKind, o: { dur?: number; 
   });
   angle += 1;
   // whoever was hit from across the room is met on the way
-  const order = o.reel ? [1 + (angle % 2) * 2, 3 - (angle % 2) * 2] : o.far || a1 - a0 > 2.6 ? [0] : [0, 1, 2, 3].map((k) => (angle + k) % 4);
+  const order = o.reel ? [1 + (angle % 2) * 2, 3 - (angle % 2) * 2] : a1 - a0 > 2.6 ? [0] : [0, 1, 2, 3].map((k) => (angle + k) % 4);
   let view: [Key, Key] | null = null;
   let front = false;
   for (const k of order) for (const m of [1, -1] as const) if (!view && clear(views(m)[k], k)) {
@@ -388,7 +380,7 @@ export function glory(game: GameApi, n: Npc, kind: BlowKind, o: { dur?: number; 
     s.close();
     cine.star = null;
     done?.();
-    return;
+    return false;
   }
   const [from, to] = view;
   const act = function* (): Act {
@@ -425,148 +417,6 @@ export function glory(game: GameApi, n: Npc, kind: BlowKind, o: { dur?: number; 
     }
   };
   game.cine.play(act(), { done });
-}
-
-// ---------------------------------------------------------------- the tie
-
-/** Off with it, round the head, and a face that means it. `whole` = the first time. False = no room for it here. */
-export function tie(game: GameApi, whole: boolean, done: () => void): boolean {
-  const s = solo(game, [[1.0, 0.4, 0.92], [1.4, -0.55, 1.05], [1.35, 0.16, 1.26]]);
-  if (!s) return false;
-  const act = function* (): Act {
-    const { cine, audio } = game;
-    const { hero } = s;
-    try {
-      cine.rate = 0.25;
-      s.me(0);
-      let q0 = 0;
-      if (whole) {
-        hero.tieOnHead(false);
-        s.you((p, t) => {
-          p.to('chest', 1, 0.12, 0, 0);
-          p.to('head', 1, 0.3, -0.15, Math.sin(t * 6) * 0.03);
-          hand(p, 'R', 1, -0.03 - q0 * 0.22, 1.0 - q0 * 0.12, 0.27 + q0 * 0.12);
-          hand(p, 'L', 1, 0.28, 0.66, 0.08);
-          foot(p, 'L', 1, 0.16, 0.07, 0.1);
-          foot(p, 'R', 1, -0.16, 0.07, -0.1);
-        });
-        audio.synth('tieOff', (e) => {
-          e.sweep(0.34, 700, 2600, 1.6, 0.3, 0.06, 0.8);
-          e.noise(0.06, 3200, 1, 0.25, 'bandpass', 0.36);
-        });
-        yield* cine.shot(0.46, { p: s.at(1.0, 0.4, 0.92), l: s.at(0, 0, 1.0), fov: 38, roll: -0.07 }, { p: s.at(0.9, 0.3, 0.96), l: s.at(0, 0, 1.02), fov: 33, roll: -0.02 }, (q) => {
-          q0 = quick(q);
-          s.now();
-        });
-      }
-      hero.tieOnHead(true);
-      hero.browAngry = 1;
-      let pull = 0;
-      s.you((p, t) => {
-        const w = Math.sin(t * 40) * 0.006;
-        p.to('chest', 1, -0.08, 0, 0);
-        p.to('head', 1, 0.12 - pull * 0.2, 0, w * 4);
-        hand(p, 'L', 1, 0.13 + pull * 0.2, 1.33 + w, -0.12, [1, 0.5, -0.2]);
-        hand(p, 'R', 1, -0.13 - pull * 0.2, 1.33 - w, -0.12, [-1, 0.5, -0.2]);
-        foot(p, 'L', 1, 0.2, 0.07, 0.08);
-        foot(p, 'R', 1, -0.2, 0.07, -0.08);
-      });
-      audio.synth('tieKnot', (e) => {
-        e.noise(0.09, 2100, 1.4, 0.4, 'bandpass', 0.05);
-        e.noise(0.12, 1300, 1.4, 0.5, 'bandpass', whole ? 0.32 : 0.18);
-      });
-      yield* cine.shot(whole ? 0.55 : 0.32, { p: s.at(1.4, -0.55, 1.05), l: s.at(0, 0, 1.24), fov: 50, roll: 0.08 }, { p: s.at(1.25, -0.35, 1.14), l: s.at(0, 0, 1.32), fov: 42, roll: 0.02 }, (q) => {
-        pull = late(q);
-        s.now();
-      });
-      // ---- the knot is tight
-      cine.lines = true;
-      audio.awaken();
-      game.fx.flash(0.5, 180, '#ff5a2a');
-      game.feel.addTrauma(0.5);
-      s.you((p, t) => {
-        const w = Math.sin(t * 44) * 0.01;
-        p.to('chest', 1, 0.14, 0, 0);
-        p.to('head', 1, 0.1, 0, w);
-        hand(p, 'L', 1, 0.36, 0.72, 0.16);
-        hand(p, 'R', 1, -0.36, 0.72, 0.16);
-        foot(p, 'L', 1, 0.22, 0.07, 0.12);
-        foot(p, 'R', 1, -0.22, 0.07, -0.1);
-      });
-      game.fx.pop('각성', s.at(0, 0.52, 1.5), 'gun', 1.5);
-      const { motes } = game.fight;
-      for (let i = 0; i < 20; i += 1) {
-        const a = (i / 20) * Math.PI * 2;
-        const at = s.at(0, 0, 0.2);
-        motes.puff(at.x + Math.cos(a) * 0.4, at.y, at.z + Math.sin(a) * 0.4, { vx: Math.cos(a) * 0.5, vy: 1.8 + (i % 3) * 0.7, vz: Math.sin(a) * 0.5, life: 0.7, size: 0.09, grow: 1.7, color: i % 2 ? '#ff7a3a' : '#ffd06a' });
-      }
-      yield* cine.shot(whole ? 0.48 : 0.36, { p: s.at(1.35, 0.16, 1.26), l: s.at(0, 0, 1.33), fov: 46, roll: -0.05 }, { p: s.at(1.2, 0.06, 1.32), l: s.at(0, 0, 1.36), fov: 36, roll: 0 }, undefined, quick);
-    } finally {
-      hero.browAngry = 0;
-      s.close();
-    }
-  };
-  game.cine.play(act(), { done });
-  return true;
-}
-
-// ---------------------------------------------------------------- 탕
-
-/** One arm goes up. `fire` is called when it goes off; `whole` = what it did to the others is shown as well. False = no room for it here. */
-export function bang(game: GameApi, whole: boolean, fire: (at: THREE.Vector3) => void): boolean {
-  let off = false;
-  const s = solo(game, [[1.25, 0.5, 0.34], [1.25, -0.5, 0.34], [-0.7, 0.62, 2.2]]);
-  if (!s) return false;
-  const act = function* (): Act {
-    const { cine } = game;
-    const { hero } = s;
-    const gun = makeProp('chiefGun');
-    try {
-      cine.rate = 0.3;
-      s.me(0);
-      let up = 0;
-      s.you((p) => {
-        p.to('chest', 1, -0.1 - up * 0.08, 0, 0);
-        p.to('head', 1, -0.05 - up * 0.2, -0.1, 0);
-        hand(p, 'R', 1, -0.3 - up * 0.12, 0.7 + up * 0.57, 0.14 - up * 0.08, [-1, -0.35, 0]);
-        hand(p, 'L', 1, 0.27, 0.74, 0.02, [1, 0, -0.5]);
-        foot(p, 'L', 1, 0.17, 0.07, 0.08);
-        foot(p, 'R', 1, -0.17, 0.07, -0.08);
-      });
-      // along the arm, straight up
-      gun.rotation.set(Math.PI / 2, 0, 0);
-      gun.position.set(0, -0.03, 0.02);
-      gun.scale.setScalar(1.25);
-      s.give(gun, hero.handR);
-      hero.browAngry = 1;
-      game.audio.synth('cock', (e) => {
-        e.knock([1900, 3100], 0.16, 0.04, 0.12);
-        e.knock([1300, 2500], 0.2, 0.05, 0.2);
-      });
-      // from the side the arm is on
-      const m = s.d.y * s.e.x - s.d.x * s.e.y > 0 ? -1 : 1;
-      const low: Key = { p: s.at(1.25, 0.5 * m, 0.34), l: s.at(-0.02, 0.14 * m, 1.2), fov: 60, roll: 0.1 };
-      const lower: Key = { p: s.at(1.15, 0.42 * m, 0.3), l: s.at(-0.02, 0.18 * m, 1.32), fov: 54, roll: 0.05 };
-      yield* cine.shot(whole ? 0.36 : 0.26, low, lower, (q) => {
-        up = quick(q);
-        s.now();
-      });
-      off = true;
-      cine.lines = true;
-      fire(hero.handR.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.3, 0)));
-      yield* cine.shot(0.36, lower, { ...lower, fov: 60, roll: 0.02 }, undefined, quick);
-      cine.lines = false;
-      if (whole) yield* cine.shot(0.5, { p: s.at(-0.7, 0.62, 2.2), l: s.at(1.7, -0.1, 0.7), fov: 78, roll: -0.07 }, { p: s.at(-0.45, 0.5, 2.1), l: s.at(1.9, -0.1, 0.7), fov: 70, roll: -0.02 });
-    } finally {
-      hero.browAngry = 0;
-      s.close();
-    }
-  };
-  game.cine.play(act(), {
-    done: () => {
-      if (!off) fire(game.headPos(null));
-    },
-  });
   return true;
 }
 
@@ -637,6 +487,7 @@ export function back(game: GameApi, up: () => void): boolean {
 
 /** Up, and on over so many heads; then round, and there at the other end of them stands one, alone. `end` = behind the last of them. */
 export function over(game: GameApi, room: Room, end: THREE.Vector3): void {
+  game.shown();
   const act = function* (): Act {
     const { cine } = game;
     const eye = cine.eyes();

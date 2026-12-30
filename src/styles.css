@@ -236,8 +236,10 @@ body,
 }
 .gauge.rage i { background: linear-gradient(90deg, #ffb13c, var(--rage)); }
 .gauge.sleep i { background: linear-gradient(90deg, #35c98a, var(--good)); }
-.gauge.sleep i.low { background: linear-gradient(90deg, #ff4a3a, #ff8a3a); animation: low 0.55s infinite alternate; }
-@keyframes low { to { filter: brightness(1.5); } }
+.gauge.sleep i.low { position: relative; background: linear-gradient(90deg, #ff4a3a, #ff8a3a); }
+/* a lighter layer that comes and goes: a filter would do as well, but the browser stops for each new kind of those (ui/rehearse.ts) */
+.gauge.sleep i.low::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; animation: glow 0.55s infinite alternate; }
+@keyframes glow { to { opacity: 0.42; } }
 /* how it looks from the seats: a word, how far to the next one, hits in a row */
 #style {
   position: absolute;
@@ -260,7 +262,7 @@ body,
   paint-order: stroke fill;
 }
 #style[data-rank='2'] b { color: #7fe3ff; }
-#style[data-rank='3'] b { color: var(--gold); text-shadow: 0 0 22px rgba(255, 190, 40, 0.75); }
+#style[data-rank='3'] b { color: var(--gold); text-shadow: 0 5px 0 #b3401e; }
 #style i { display: block; height: 7px; margin: 4px 0 5px auto; border-radius: 4px; background: rgba(12, 14, 24, 0.6); box-shadow: 0 0 0 2px var(--ink); overflow: hidden; }
 #style u { display: block; height: 100%; margin-left: auto; background: var(--gold); }
 #style.up b { animation: rank 0.34s cubic-bezier(0.2, 1.6, 0.4, 1); }
@@ -280,18 +282,26 @@ body,
   opacity: 0;
   background: radial-gradient(ellipse at center, transparent 48%, rgba(214, 24, 20, 0.85) 100%);
 }
-/* somebody winds up outside the picture: where to look */
+/* somebody winds up outside the picture: where to look (a dark one with one of the colour in it: no blur on what changes its size) */
 .threat {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 0;
   height: 0;
+  border: 21px solid transparent;
+  border-top: 0;
+  border-bottom: 34px solid var(--ink);
+  pointer-events: none;
+}
+.threat::after {
+  content: '';
+  position: absolute;
+  left: -17px;
+  top: 4.7px;
   border: 17px solid transparent;
   border-top: 0;
   border-bottom: 27px solid var(--c, #ff4a3a);
-  filter: drop-shadow(0 0 2px #1d1a24) drop-shadow(0 0 1px #1d1a24);
-  pointer-events: none;
 }
 #objective {
   align-self: flex-start;

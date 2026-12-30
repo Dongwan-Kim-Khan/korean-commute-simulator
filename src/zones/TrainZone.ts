@@ -497,9 +497,9 @@ export class TrainZone implements Zone {
 
   private arrive(game: GameApi): void {
     const p = this.plan(game, this.at);
-    // so many of them that it has to be seen from above
+    // so many of them that it has to be seen from above (the endless train is full of such cars: only now and then)
     const ahead = this.car(this.at);
-    const sea = !p.boss && (p.waves[0]?.length ?? 0) >= 7 && !!ahead && game.mayCut(-1);
+    const sea = !p.boss && (p.waves[0]?.length ?? 0) >= 7 && !!ahead && (this.endless ? game.mayShow() : game.mayCut(-1));
     if (sea) game.later(60, () => {
       const deep = Math.max(...p.waves[0].map(([, at]) => (typeof at === 'number' ? at : 0))) + 3.4;
       if (game.mayCut(-1)) over(game, ahead.room, new THREE.Vector3(ahead.x + Math.min(TRAIN.L - 1, deep), 1.5, 0));
@@ -783,7 +783,7 @@ export class TrainZone implements Zone {
       const { body } = game;
       const far = body.pos.x - c.x;
       if (!crush.begun && this.phase === 'fight' && !game.cine.on && body.room === c.room && ((this.t > 4.5 && far > 3.4) || (this.t > 9 && far > 1.6)) && (game.mayCut(-1) || this.t > 11)) {
-        crush.start(game.mayCut(-1) ? (this.crushed ? 'short' : 'long') : null);
+        crush.start(!this.crushed && game.mayCut(-1) ? 'long' : this.crushed && game.mayShow() ? 'short' : null);
         this.crushed = true;
       }
       crush.update(dt);

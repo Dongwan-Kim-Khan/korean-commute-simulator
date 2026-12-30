@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBaked, worldTime, type Baked, type SignStyle, type WorldMaterial } from './Baked';
+import { loadBaked, SKY_ORDER, worldTime, type Baked, type SignStyle, type WorldMaterial } from './Baked';
 import type { Room } from './Rooms';
 import { GLASS_FRAG, GLASS_VERT } from './TrainWorld';
 
@@ -252,7 +252,7 @@ export class MondayWorld {
 
   constructor() {
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -20;
+    this.sky.renderOrder = SKY_ORDER;
     this.street.position.y = UP;
     this.bus.position.set(BUS_X, UP, BUS_Z);
     this.group.add(this.sky, this.street, this.bus, this.station, this.train);

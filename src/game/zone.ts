@@ -164,7 +164,11 @@ export interface GameApi {
   checkpoint(id: string): void;
   /** May the camera leave the player's eyes now? The last time has to be `gap` seconds ago (-1 = any time). */
   mayCut(gap: number): boolean;
-  /** That was the last one here: seen from outside, if nothing speaks against it. */
+  /** ... and for people without a name? Only now and then: one clock for all there is of it. */
+  mayShow(): boolean;
+  /** That was it for a while. */
+  shown(): void;
+  /** That was the last one here: seen from outside, if it has been a while. */
   lastDown(n: Npc): void;
   /** Turn the view. */
   aim(yaw: number, pitch?: number): void;

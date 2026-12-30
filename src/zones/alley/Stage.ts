@@ -75,6 +75,8 @@ export class Stage {
     const q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const n = 46;
     this.spots = new THREE.InstancedMesh(q, new THREE.MeshBasicMaterial({ map: halo(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), n);
+    // (with colours from the start: the shader for them is another one, and it is linked behind the title)
+    for (let i = 0; i < this.spots.count; i += 1) this.spots.setColorAt(i, WHITE);
     this.spots.frustumCulled = false;
     this.spots.renderOrder = -4;
     const col = ['#ff5fb8', '#5fe0ff', '#ffd34a', '#b08aff', '#ffffff'];
