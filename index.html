@@ -176,13 +176,36 @@
       <div id="fps" hidden></div>
 
       <div id="laptop">
+        <video id="laptop-film" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <script>
+          // the game at work, for those who cannot play it here: only a phone asks for it. It comes as a whole, because Cloudflare
+          // Pages does not hand out pieces of a file and an iPhone shows no film from an address that does not
+          if (window.__PHONE__) (function () {
+            var film = document.getElementById('laptop-film');
+            film.poster = 'phone.jpg';
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var go = function () {
+              var p = film.src && film.paused && film.play();
+              if (p) p.catch(function () {});
+            };
+            var from = function (address) { film.src = address; go(); };
+            film.addEventListener('error', function () { from('phone.mp4'); }, { once: true });
+            // a phone that saves its battery starts no film by itself: the first touch does
+            addEventListener('touchend', go);
+            fetch('phone.mp4').then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+              from(URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
+            }).catch(function () {});
+          })();
+        </script>
         <div class="led-sign">
           <div class="led-route">1742</div>
           <b class="led-text">%NAME%</b>
         </div>
-        <p>키보드와 마우스로 하는 게임이라<br />노트북이나 컴퓨터에서만 됩니다</p>
-        <button id="laptop-copy" type="button">주소 복사하기</button>
-        <small id="laptop-at"></small>
+        <div class="laptop-ask">
+          <p>노트북이나 컴퓨터에서 하는 게임입니다</p>
+          <button id="laptop-send" type="button">주소 복사하기</button>
+          <small id="laptop-at"></small>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

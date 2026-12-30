@@ -627,12 +627,17 @@ kbd.hold:not(.mouse) { animation: key-hold 1.5s infinite; }
 #counters .ammo.empty-blink { animation: empty-blink 0.5s steps(2, jump-none) 1; }
 @keyframes empty-blink { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
 
-/* a phone: only the way to a laptop */
+/* a phone: the game at work, and the way to a laptop */
 #laptop { display: none; }
 .phone #app > :not(#laptop) { display: none !important; }
-.phone #laptop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; background: rgba(8, 10, 20, 0.62); }
-#laptop .led-sign { width: auto; padding: 14px 26px 18px; }
-#laptop .led-text { display: block; font-size: clamp(1.7rem, 8.4vw, 3rem); }
-#laptop p { margin: 0; font-size: 1.1rem; font-weight: 800; line-height: 1.6; word-break: keep-all; }
-#laptop button { padding: 16px 34px; border: 0; border-radius: 12px; background: var(--gold); color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 900; }
-#laptop small { font-size: 0.95rem; opacity: 0.85; user-select: text; -webkit-user-select: text; }
+.phone #laptop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; padding: max(16px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); text-align: center; background: #05060c; }
+#laptop-film { position: absolute; inset: 0; width: 100%; height: 88%; object-fit: cover; }
+#laptop-film::-webkit-media-controls { display: none !important; }
+#laptop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(5, 6, 12, 0.5), rgba(5, 6, 12, 0) 22%, rgba(5, 6, 12, 0) 70%, #05060c 87.5%); }
+#laptop .led-sign, .laptop-ask { position: relative; z-index: 1; }
+#laptop .led-sign { width: auto; padding: 9px 22px 13px; }
+#laptop .led-text { display: block; font-size: clamp(1.6rem, 7.8vw, 2.8rem); }
+.laptop-ask { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.laptop-ask p { margin: 0; font-size: clamp(0.94rem, 4.3vw, 1.12rem); font-weight: 800; word-break: keep-all; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+.laptop-ask button { padding: 15px 34px; border: 0; border-radius: 12px; background: var(--gold); color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 900; }
+.laptop-ask small { font-size: 0.95rem; opacity: 0.9; user-select: text; -webkit-user-select: text; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
