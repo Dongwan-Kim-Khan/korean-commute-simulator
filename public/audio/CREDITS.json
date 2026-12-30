@@ -1,0 +1,617 @@
+{
+ "note": "Every file is cut from Freesound recordings released under CC0 1.0 (public domain); no attribution required, listed for the record. Downloaded as Freesound HQ mp3 previews.",
+ "files": {
+  "sfx/step_snow_1.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 0.01-0.42s, mono, peak -8 dBFS"
+  },
+  "sfx/step_snow_2.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 1.02-1.49s, mono, peak -8 dBFS"
+  },
+  "sfx/step_snow_3.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 1.91-2.26s, mono, peak -8 dBFS"
+  },
+  "sfx/step_snow_4.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 2.77-3.21s, mono, peak -8 dBFS"
+  },
+  "sfx/step_snow_5.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 3.67-4.01s, mono, peak -8 dBFS"
+  },
+  "sfx/step_snow_6.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 4.51-4.91s, mono, peak -8 dBFS"
+  },
+  "sfx/step_hard_1.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 0.01-0.23s, mono, peak -10 dBFS"
+  },
+  "sfx/step_hard_2.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 0.90-1.21s, mono, peak -10 dBFS"
+  },
+  "sfx/step_hard_3.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 1.82-2.12s, mono, peak -10 dBFS"
+  },
+  "sfx/step_hard_4.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 2.74-3.03s, mono, peak -10 dBFS"
+  },
+  "sfx/step_hard_5.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 3.66-3.96s, mono, peak -10 dBFS"
+  },
+  "sfx/step_hard_6.mp3": {
+   "sources": [
+    {
+     "title": "Footsteps On Tile",
+     "author": "IENBA",
+     "source": "https://freesound.org/people/IENBA/sounds/834027/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 4.58-4.83s, mono, peak -10 dBFS"
+  },
+  "sfx/blinker_1.mp3": {
+   "sources": [
+    {
+     "title": "Car Turn Signal Blinker Left and Right.wav",
+     "author": "ProductionNow",
+     "source": "https://freesound.org/people/ProductionNow/sounds/195994/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 2.73-2.85s, mono, peak -8 dBFS"
+  },
+  "sfx/blinker_2.mp3": {
+   "sources": [
+    {
+     "title": "Car Turn Signal Blinker Left and Right.wav",
+     "author": "ProductionNow",
+     "source": "https://freesound.org/people/ProductionNow/sounds/195994/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "auto-split step 3.41-3.53s, mono, peak -8 dBFS"
+  },
+  "sfx/car_pass_1.mp3": {
+   "sources": [
+    {
+     "title": "cars drive slow wet snow.mp3",
+     "author": "Bidone",
+     "source": "https://freesound.org/people/Bidone/sounds/66048/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 40.5-51.5s, mono, peak -4 dBFS"
+  },
+  "sfx/car_pass_2.mp3": {
+   "sources": [
+    {
+     "title": "cars drive slow wet snow.mp3",
+     "author": "Bidone",
+     "source": "https://freesound.org/people/Bidone/sounds/66048/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 27.0-37.0s, mono, peak -4 dBFS"
+  },
+  "sfx/car_pass_3.mp3": {
+   "sources": [
+    {
+     "title": "Passing Car (Wet road)",
+     "author": "Breviceps",
+     "source": "https://freesound.org/people/Breviceps/sounds/462862/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.2-5.6s, mono, peak -5 dBFS"
+  },
+  "sfx/air_pst.mp3": {
+   "sources": [
+    {
+     "title": "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_002",
+     "author": "buzkill",
+     "source": "https://freesound.org/people/buzkill/sounds/825461/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 2.3-3.3s, mono, peak -6 dBFS"
+  },
+  "sfx/door_clunk_1.mp3": {
+   "sources": [
+    {
+     "title": "school bus truck int front door open close.flac",
+     "author": "kyles",
+     "source": "https://freesound.org/people/kyles/sounds/451696/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 1.42-1.8s, mono, peak -4 dBFS"
+  },
+  "sfx/door_clunk_2.mp3": {
+   "sources": [
+    {
+     "title": "school bus truck int front door open close.flac",
+     "author": "kyles",
+     "source": "https://freesound.org/people/kyles/sounds/451696/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 2.85-3.38s, mono, peak -4 dBFS"
+  },
+  "sfx/bus_brake.mp3": {
+   "sources": [
+    {
+     "title": "A bus arrives at the bus station 1",
+     "author": "ovpe100",
+     "source": "https://freesound.org/people/ovpe100/sounds/715711/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 2.6-5.75s, mono, peak -4 dBFS"
+  },
+  "sfx/bell.mp3": {
+   "sources": [
+    {
+     "title": "desk bell center.mp3",
+     "author": "tonmayster",
+     "source": "https://freesound.org/people/tonmayster/sounds/685111/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.78-2.6s, mono, peak -5 dBFS"
+  },
+  "sfx/gate_1.mp3": {
+   "sources": [
+    {
+     "title": "04 - Turnstile",
+     "author": "14GSionJ",
+     "source": "https://freesound.org/people/14GSionJ/sounds/419380/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.85s, mono, peak -5 dBFS"
+  },
+  "sfx/gate_2.mp3": {
+   "sources": [
+    {
+     "title": "Paisaje-sonoro-uem-Torno.wav",
+     "author": "almalaut",
+     "source": "https://freesound.org/people/almalaut/sounds/377892/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 1.05-2.3s, mono, peak -5 dBFS"
+  },
+  "sfx/train_door.mp3": {
+   "sources": [
+    {
+     "title": "Train Door Closing",
+     "author": "iamaviolin",
+     "source": "https://freesound.org/people/iamaviolin/sounds/439494/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.45-1.75s, mono, peak -4 dBFS"
+  },
+  "sfx/train_arrive.mp3": {
+   "sources": [
+    {
+     "title": "Subway Train",
+     "author": "HenKonen",
+     "source": "https://freesound.org/people/HenKonen/sounds/757242/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 7.0-20.5s, mono, peak -3 dBFS"
+  },
+  "sfx/train_depart.mp3": {
+   "sources": [
+    {
+     "title": "Departing metro in Helsinki",
+     "author": "Urkki69",
+     "source": "https://freesound.org/people/Urkki69/sounds/588621/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 7.0-19.0s, mono, peak -4 dBFS"
+  },
+  "sfx/thud_1.mp3": {
+   "sources": [
+    {
+     "title": "Thud / Falling on wooden floor / Snapping, breaking neck",
+     "author": "Breviceps",
+     "source": "https://freesound.org/people/Breviceps/sounds/447922/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.42s, mono, peak -3 dBFS"
+  },
+  "sfx/thud_2.mp3": {
+   "sources": [
+    {
+     "title": "Body fall_01.wav",
+     "author": "deleted_user_2104797",
+     "source": "https://freesound.org/people/deleted_user_2104797/sounds/346695/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.5-1.15s, mono, peak -3 dBFS"
+  },
+  "sfx/thud_3.mp3": {
+   "sources": [
+    {
+     "title": "body_hit.wav",
+     "author": "insanity54",
+     "source": "https://freesound.org/people/insanity54/sounds/276600/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.17-0.75s, mono, peak -3 dBFS"
+  },
+  "sfx/slam.mp3": {
+   "sources": [
+    {
+     "title": "Heavy Slam Impact",
+     "author": "Qvantor",
+     "source": "https://freesound.org/people/Qvantor/sounds/879268/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.8s, mono, peak -3 dBFS"
+  },
+  "sfx/whoosh_1.mp3": {
+   "sources": [
+    {
+     "title": "Whoosh (Clothing Drag)",
+     "author": "JonasTisell",
+     "source": "https://freesound.org/people/JonasTisell/sounds/496188/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.5s, mono, peak -6 dBFS"
+  },
+  "sfx/whoosh_2.mp3": {
+   "sources": [
+    {
+     "title": "Whoosh - Plastic Hanger 2 (middle clip) 9",
+     "author": "Sadiquecat",
+     "source": "https://freesound.org/people/Sadiquecat/sounds/802490/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.5s, mono, peak -6 dBFS"
+  },
+  "sfx/whoosh_3.mp3": {
+   "sources": [
+    {
+     "title": "Jacket/Cloth Rustle 9",
+     "author": "brandondelehoy",
+     "source": "https://freesound.org/people/brandondelehoy/sounds/494797/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.32s, mono, peak -6 dBFS"
+  },
+  "sfx/glass_1.mp3": {
+   "sources": [
+    {
+     "title": "Glass Break",
+     "author": "unfa",
+     "source": "https://freesound.org/people/unfa/sounds/221528/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.15-1.7s, mono, peak -3 dBFS"
+  },
+  "sfx/glass_2.mp3": {
+   "sources": [
+    {
+     "title": "Glass Break",
+     "author": "avrahamy",
+     "source": "https://freesound.org/people/avrahamy/sounds/141563/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.15-1.85s, mono, peak -3 dBFS"
+  },
+  "sfx/metal_1.mp3": {
+   "sources": [
+    {
+     "title": "Rest Stop Metal Pole",
+     "author": "yfjesse",
+     "source": "https://freesound.org/people/yfjesse/sounds/734237/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-1.8s, mono, peak -4 dBFS"
+  },
+  "sfx/metal_2.mp3": {
+   "sources": [
+    {
+     "title": "hit - metallic - basketball hoop supports 01.wav",
+     "author": "Anthousai",
+     "source": "https://freesound.org/people/Anthousai/sounds/406488/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-1.4s, mono, peak -4 dBFS"
+  },
+  "sfx/bag_1.mp3": {
+   "sources": [
+    {
+     "title": "Dropping Bag on Floor.aif",
+     "author": "ftpalad",
+     "source": "https://freesound.org/people/ftpalad/sounds/119906/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.36-0.95s, mono, peak -5 dBFS"
+  },
+  "sfx/bag_2.mp3": {
+   "sources": [
+    {
+     "title": "briefcaseDroppingFloor.wav",
+     "author": "bertiehs",
+     "source": "https://freesound.org/people/bertiehs/sounds/271241/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-0.6s, mono, peak -5 dBFS"
+  },
+  "sfx/gasp.mp3": {
+   "sources": [
+    {
+     "title": "Crowd gasp.wav",
+     "author": "RadioCounseling",
+     "source": "https://freesound.org/people/RadioCounseling/sounds/635110/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.0-1.15s, mono, peak -5 dBFS"
+  },
+  "amb/street.mp3": {
+   "sources": [
+    {
+     "title": "Ambiance_Traffic_Distance100M_Wet_Road_Loop_Stereo.wav",
+     "author": "Nox_Sound",
+     "source": "https://freesound.org/people/Nox_Sound/sounds/537775/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "3-27s, 2.0s equal-power crossfaded loop, RMS -24 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/wind.mp3": {
+   "sources": [
+    {
+     "title": "wind medium gusty cold winter wind swirly blustery.flac",
+     "author": "kyles",
+     "source": "https://freesound.org/people/kyles/sounds/454365/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "10-24s, 2.0s equal-power crossfaded loop, RMS -28 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/bus_idle.mp3": {
+   "sources": [
+    {
+     "title": "Bus, Interior, Engine Idles",
+     "author": "CHallSmith",
+     "source": "https://freesound.org/people/CHallSmith/sounds/870856/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "25-33s, 1.0s equal-power crossfaded loop, RMS -22 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/bus_drive.mp3": {
+   "sources": [
+    {
+     "title": "bus_engine_near_heating.WAV",
+     "author": "ivolipa",
+     "source": "https://freesound.org/people/ivolipa/sounds/264551/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "40-50s, 1.0s equal-power crossfaded loop, RMS -22 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/station.mp3": {
+   "sources": [
+    {
+     "title": "Underground Station in Germany",
+     "author": "florianreichelt",
+     "source": "https://freesound.org/people/florianreichelt/sounds/451721/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "74-89s, 2.0s equal-power crossfaded loop, RMS -25 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/crowd.mp3": {
+   "sources": [
+    {
+     "title": "Ambience of a shopping centre",
+     "author": "florianreichelt",
+     "source": "https://freesound.org/people/florianreichelt/sounds/451733/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "4-24s, 2.0s equal-power crossfaded loop, RMS -25 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/escalator.mp3": {
+   "sources": [
+    {
+     "title": "Escalator Soundeffect",
+     "author": "florianreichelt",
+     "source": "https://freesound.org/people/florianreichelt/sounds/451726/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "5-15s, 1.0s equal-power crossfaded loop, RMS -26 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/train_in.mp3": {
+   "sources": [
+    {
+     "title": "Metro Subway Ride Int",
+     "author": "joao44",
+     "source": "https://freesound.org/people/joao44/sounds/798060/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "103-113.5s, 1.0s equal-power crossfaded loop, RMS -21 dBFS, 0.15 s wrap padding each side"
+  },
+  "amb/train_ext.mp3": {
+   "sources": [
+    {
+     "title": "Metro train",
+     "author": "Primitv094",
+     "source": "https://freesound.org/people/Primitv094/sounds/868935/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "3.4-7.6s, 0.6s equal-power crossfaded loop, RMS -20 dBFS, 0.15 s wrap padding each side"
+  },
+  "sfx/ooh.mp3": {
+   "sources": [
+    {
+     "title": "Crowd shock.wav",
+     "author": "deleted_user_2104797",
+     "source": "https://freesound.org/people/deleted_user_2104797/sounds/324898/",
+     "license": "CC0 1.0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ],
+   "edit": "trim 0.66-1.95s, mono, peak -5 dBFS"
+  }
+ }
+}

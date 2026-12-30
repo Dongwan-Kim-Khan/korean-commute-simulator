@@ -1,0 +1,166 @@
+뒤로 좀 들어가세요
+
+three.js 0.184.0
+https://threejs.org
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+threejs-game-skills (처음 뼈대로 쓴 파일 몇 개)
+https://github.com/majidmanzarpour/threejs-game-skills
+Copyright (c) 2026 Majid Manzarpour
+The MIT License (위와 같은 글)
+
+
+Pretendard (간판 그림에 쓴 글꼴)
+https://github.com/orioncactus/pretendard
+Copyright (c) 2021, Kil Hyung-jin, with Reserved Font Name Pretendard.
+SIL Open Font License, Version 1.1. https://openfontlicense.org
+
+
+Noto Serif KR (이름 글꼴, 쓰는 글자만 남김)
+https://github.com/notofonts/noto-cjk
+© 2017-2023 Adobe (http://www.adobe.com/).
+SIL Open Font License, Version 1.1. https://openfontlicense.org
+
+
+음악
+Google Flow Music
+
+
+소리: Freesound, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+
+14GSionJ
+  04 - Turnstile
+  https://freesound.org/people/14GSionJ/sounds/419380/
+almalaut
+  Paisaje-sonoro-uem-Torno.wav
+  https://freesound.org/people/almalaut/sounds/377892/
+Anthousai
+  hit - metallic - basketball hoop supports 01.wav
+  https://freesound.org/people/Anthousai/sounds/406488/
+avrahamy
+  Glass Break
+  https://freesound.org/people/avrahamy/sounds/141563/
+bertiehs
+  briefcaseDroppingFloor.wav
+  https://freesound.org/people/bertiehs/sounds/271241/
+Bidone
+  cars drive slow wet snow.mp3
+  https://freesound.org/people/Bidone/sounds/66048/
+brandondelehoy
+  Jacket/Cloth Rustle 9
+  https://freesound.org/people/brandondelehoy/sounds/494797/
+Breviceps
+  Passing Car (Wet road)
+  https://freesound.org/people/Breviceps/sounds/462862/
+Breviceps
+  Thud / Falling on wooden floor / Snapping, breaking neck
+  https://freesound.org/people/Breviceps/sounds/447922/
+buzkill
+  VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_002
+  https://freesound.org/people/buzkill/sounds/825461/
+CHallSmith
+  Bus, Interior, Engine Idles
+  https://freesound.org/people/CHallSmith/sounds/870856/
+deleted_user_2104797
+  Body fall_01.wav
+  https://freesound.org/people/deleted_user_2104797/sounds/346695/
+deleted_user_2104797
+  Crowd shock.wav
+  https://freesound.org/people/deleted_user_2104797/sounds/324898/
+florianreichelt
+  Underground Station in Germany
+  https://freesound.org/people/florianreichelt/sounds/451721/
+florianreichelt
+  Ambience of a shopping centre
+  https://freesound.org/people/florianreichelt/sounds/451733/
+florianreichelt
+  Escalator Soundeffect
+  https://freesound.org/people/florianreichelt/sounds/451726/
+ftpalad
+  Dropping Bag on Floor.aif
+  https://freesound.org/people/ftpalad/sounds/119906/
+HenKonen
+  Subway Train
+  https://freesound.org/people/HenKonen/sounds/757242/
+iamaviolin
+  Train Door Closing
+  https://freesound.org/people/iamaviolin/sounds/439494/
+IENBA
+  Footsteps On Tile
+  https://freesound.org/people/IENBA/sounds/834027/
+insanity54
+  body_hit.wav
+  https://freesound.org/people/insanity54/sounds/276600/
+ivolipa
+  bus_engine_near_heating.WAV
+  https://freesound.org/people/ivolipa/sounds/264551/
+joao44
+  Metro Subway Ride Int
+  https://freesound.org/people/joao44/sounds/798060/
+JonasTisell
+  Whoosh (Clothing Drag)
+  https://freesound.org/people/JonasTisell/sounds/496188/
+kyles
+  school bus truck int front door open close.flac
+  https://freesound.org/people/kyles/sounds/451696/
+kyles
+  wind medium gusty cold winter wind swirly blustery.flac
+  https://freesound.org/people/kyles/sounds/454365/
+Nox_Sound
+  Footsteps_Mountain_Boots_Snow_Walk_Mono.wav
+  https://freesound.org/people/Nox_Sound/sounds/613849/
+Nox_Sound
+  Ambiance_Traffic_Distance100M_Wet_Road_Loop_Stereo.wav
+  https://freesound.org/people/Nox_Sound/sounds/537775/
+ovpe100
+  A bus arrives at the bus station 1
+  https://freesound.org/people/ovpe100/sounds/715711/
+Primitv094
+  Metro train
+  https://freesound.org/people/Primitv094/sounds/868935/
+ProductionNow
+  Car Turn Signal Blinker Left and Right.wav
+  https://freesound.org/people/ProductionNow/sounds/195994/
+Qvantor
+  Heavy Slam Impact
+  https://freesound.org/people/Qvantor/sounds/879268/
+RadioCounseling
+  Crowd gasp.wav
+  https://freesound.org/people/RadioCounseling/sounds/635110/
+Sadiquecat
+  Whoosh - Plastic Hanger 2 (middle clip) 9
+  https://freesound.org/people/Sadiquecat/sounds/802490/
+tonmayster
+  desk bell center.mp3
+  https://freesound.org/people/tonmayster/sounds/685111/
+unfa
+  Glass Break
+  https://freesound.org/people/unfa/sounds/221528/
+Urkki69
+  Departing metro in Helsinki
+  https://freesound.org/people/Urkki69/sounds/588621/
+yfjesse
+  Rest Stop Metal Pole
+  https://freesound.org/people/yfjesse/sounds/734237/

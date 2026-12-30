@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b2a4a" />
+    <meta name="description" content="%TEXT%" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" vite-ignore />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="%SHORT%" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="%NAME%" />
+    <meta property="og:description" content="%TEXT%" />
+    <meta property="og:url" content="%ADDRESS%/" />
+    <meta property="og:image" content="%ADDRESS%/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/ui/menu.css" />
+    <title>%NAME%</title>
+    <script>
+      // a phone or a tablet has no keys to play with: it gets the address to take to a laptop (main.ts stops there)
+      window.__PHONE__ = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+      if (window.__PHONE__) document.documentElement.className = 'phone';
+      // the world of the day to go on with sets off together with the code: Baked.ts picks these up
+      else (function () {
+        var worlds = { mon: 'monday', tue: 'office', wed: 'alley', thu: 'hill', fri: 'train' };
+        var days = Object.keys(worlds);
+        var day = 'mon';
+        try {
+          var done = (JSON.parse(localStorage.getItem('toegeun-save-v1')) || {}).cleared || [];
+          day = /* test */ new URLSearchParams(location.search).get('day') || /* end */ days.filter(function (d) { return done.indexOf(d) < 0; })[0] || 'fri';
+        } catch (e) {}
+        var name = worlds[day] || 'train';
+        var early = { name: name, v: '%WORLDS%' };
+        window.__WORLDS__ = early.v;
+        ['json', 'bin', 'webp', 'signs.webp'].forEach(function (ext) {
+          early[ext] = fetch('worlds/' + name + '.' + ext + early.v);
+          early[ext].catch(function () {});
+        });
+        window.__EARLY__ = early;
+      })();
+    </script>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game-canvas" aria-label="게임 화면"></canvas>
+      <div id="fx-layer" aria-hidden="true"></div>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="hurt" aria-hidden="true"></div>
+      <div id="lid-top" class="eyelid" aria-hidden="true"></div>
+      <div id="lid-bottom" class="eyelid" aria-hidden="true"></div>
+
+      <section id="hud" aria-live="polite">
+        <div class="hud-row">
+          <div id="clock">17:42</div>
+          <div class="gauges">
+            <div class="gauge rage"><span>빡침</span><div class="bar"><i id="rage-fill"></i></div></div>
+            <div class="gauge sleep"><span>체력</span><div class="bar"><i id="sleep-fill"></i></div></div>
+          </div>
+        </div>
+        <div id="objective">뒷자리 1석</div>
+        <div id="goals"></div>
+        <div id="counters"><span>참교육 <b id="force-count">0</b></span><span class="ammo">부장님 총 <b id="ammo">●●●</b></span></div>
+        <div id="awaken" hidden></div>
+      </section>
+
+      <div id="target-tag" hidden>
+        <b id="target-name"></b>
+      </div>
+      <div id="prompt" hidden></div>
+      <div id="ware" hidden><div class="ware-tag"><b></b><i></i><span></span></div><small></small><p></p></div>
+      <div id="crosshair" aria-hidden="true"></div>
+      <div id="charge" aria-hidden="true" hidden></div>
+      <div id="cue" hidden></div>
+      <div id="style" hidden><b></b><i><u></u></i><span id="streak"></span></div>
+      <div id="found" hidden><b></b><span></span></div>
+
+      <div id="key-hints"><kbd>WASD</kbd>이동 <kbd class="look-lock">마우스</kbd><kbd class="look-drag">드래그</kbd>시점 <kbd>클릭</kbd>치기 <kbd>Space</kbd>점프 <kbd>Shift</kbd>달리기 <kbd>Q</kbd>탕 <kbd>ESC</kbd>멈춤</div>
+      <div id="key-own" hidden></div>
+
+      <div id="boss" hidden><b id="boss-name"></b><div class="bar"><i id="boss-fill"></i></div><span id="boss-state"></span></div>
+      <div id="banner" hidden><b></b><span></span></div>
+      <div id="rays" aria-hidden="true" hidden></div>
+      <i class="cine-bar" aria-hidden="true"></i><i class="cine-bar low" aria-hidden="true"></i>
+      <div id="qte" hidden><i class="ring"></i><i class="close"></i><p></p><span></span></div>
+      <div id="namecard" hidden><i></i><b></b></div>
+      <div id="skip" hidden></div>
+      <div id="hint" hidden></div>
+
+      <div id="screen-title" class="screen">
+        <div class="title-main">
+          <div class="led-sign">
+            <div class="led-route">1742</div>
+            <h1 class="led-text">%NAME%</h1>
+          </div>
+          <button id="btn-start" type="button" class="reader">
+            <span class="reader-screen">불러오는 중</span>
+            <span class="reader-pad">시작</span>
+          </button>
+        </div>
+        <div class="timecard">
+          <div class="tc-head"><b>출퇴근 기록</b><span id="tc-who"></span></div>
+          <ol id="tc-days"></ol>
+          <div id="tc-now"></div>
+          <div class="tc-goal"><ul id="tc-goals"></ul><div class="tc-side"><button id="btn-late" type="button" hidden></button><button id="btn-story" type="button">문자 다시 보기</button></div></div>
+          <div class="tc-foot">
+            <button id="btn-shop" type="button">편의점<small id="tc-money"></small></button>
+            <button id="btn-todo" type="button">도전과제<small id="tc-todo"></small></button>
+            <button id="btn-dex" type="button">빌런 도감<small id="tc-dex"></small></button>
+            <button id="btn-moves" type="button">연습 칸<small id="tc-moves"></small></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sheet" class="screen" hidden>
+        <div class="sheet-card">
+          <div class="sheet-head"><b id="sheet-title"></b><span id="sheet-side"></span><button id="sheet-close" type="button">닫기</button></div>
+          <div id="sheet-body"></div>
+        </div>
+      </div>
+
+      <div id="phone" class="screen" hidden>
+        <div class="phone-body">
+          <div class="phone-head" id="phone-room"></div>
+          <div id="phone-log"></div>
+          <button id="phone-skip" type="button">건너뛰기</button>
+        </div>
+      </div>
+
+      <div id="screen-pause" class="screen" hidden>
+        <div class="led-sign"><div class="led-text">잠깐 멈춤</div></div>
+        <ul id="pause-marks">
+          <li class="tell-hit"><b>!</b><span>클릭</span></li>
+          <li class="tell-jump"><b>!</b><span>Space</span></li>
+          <li class="tell-side"><b>!</b><span>비키기</span></li>
+        </ul>
+        <div id="pause-goals"></div>
+        <button id="btn-resume" type="button">이어서 가기</button>
+        <div class="pause-more">
+          <button id="btn-pause-moves" type="button">기술 보기</button>
+          <button id="btn-sound" type="button">소리 끄기</button>
+          <button id="btn-quit" type="button">기록 카드로</button>
+        </div>
+      </div>
+
+      <div id="screen-result" class="screen" hidden>
+        <div class="receipt">
+          <div>
+            <div id="receipt-head" class="receipt-head"></div>
+            <h2 id="result-title"></h2>
+            <ul id="result-stars"></ul>
+            <p id="result-body"></p>
+          </div>
+          <div>
+            <ul id="result-pay"></ul>
+            <ul id="result-medals"></ul>
+            <button id="btn-next" type="button"></button>
+            <div class="receipt-go"><button id="btn-visit" type="button"></button><button id="btn-drill" type="button"></button></div>
+            <div class="receipt-more">
+              <button id="btn-retry" type="button">다시 하기</button>
+              <button id="btn-share" type="button">자랑하기</button>
+              <button id="btn-other" type="button">기록 카드로</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="curtain" aria-hidden="true"></div>
+      <div id="toasts" aria-live="polite"></div>
+      <div id="fps" hidden></div>
+
+      <div id="laptop">
+        <div class="led-sign">
+          <div class="led-route">1742</div>
+          <b class="led-text">%NAME%</b>
+        </div>
+        <p>키보드와 마우스로 하는 게임이라<br />노트북이나 컴퓨터에서만 됩니다</p>
+        <button id="laptop-copy" type="button">주소 복사하기</button>
+        <small id="laptop-at"></small>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+    <!-- visits -->
+  </body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "korean-commute-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "뒤로 좀 들어가세요: 퇴근길 빌런들 참교육하고 집에 가는 1인칭 3D 웹 게임",
+  "license": "MIT",
+  "homepage": "https://korean-commute-simulator.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dongwan-Kim-Khan/korean-commute-simulator.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^25.9.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/three": "^0.184.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.13"
+  }
+}

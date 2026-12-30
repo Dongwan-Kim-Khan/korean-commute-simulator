@@ -1,0 +1,9 @@
+node_modules/
+# notes
+docs/
+dist/
+test-results/
+artifacts/
+.wrangler/
+*.log
+.DS_Store
