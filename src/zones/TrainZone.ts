@@ -744,6 +744,10 @@ export class TrainZone implements Zone {
     game.later(420, () => game.audio.doorSlide());
   }
 
+  pick(_game: GameApi, ray: THREE.Ray): THREE.Vector3 | null {
+    return this.phase === 'clear' ? this.vendor.pick(ray) : null;
+  }
+
   button(game: GameApi): Button | null {
     return this.phase === 'clear' ? this.vendor.button(game) : null;
   }
@@ -1042,6 +1046,7 @@ export class TrainZone implements Zone {
     const cart = this.selling || (this.endless && this.sold === 0 && this.wanted(game)) ? this.vendor.at3 : null;
     if (cart) {
       way.at.set(cart.x, 1.55, cart.z);
+      way.look = cart.y + 0.1;
       way.near = 1.5;
       way.id = 7;
       way.keep = 0;

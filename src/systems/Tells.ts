@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Area, Ask } from '../game/Fight';
 import { WARN } from '../entities/Person';
+import { keyUi } from '../ui/keys';
 
 /**
  * Somebody is about to strike: a mark over them with a ring that closes in the moment of the blow, the place on the
@@ -233,7 +234,7 @@ export class Tells {
     const a = Math.atan2(eye.x, -eye.z);
     p.project(camera);
     const x = THREE.MathUtils.clamp((p.x * 0.5 + 0.5) * width, 60, width - 60);
-    const y = THREE.MathUtils.clamp((-p.y * 0.5 + 0.5) * height, Math.min(120, Math.max(100, height * 0.17)), height * 0.6);
+    const y = THREE.MathUtils.clamp((-p.y * 0.5 + 0.5) * height, keyUi.touch && height > width ? 178 : Math.min(120, Math.max(100, height * 0.17)), height * 0.6);
     const seen = !off && !o.bare;
     t.el.style.display = seen ? '' : 'none';
     t.px = seen ? x : 0;

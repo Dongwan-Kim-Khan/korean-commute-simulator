@@ -8,7 +8,7 @@ import type { Act, Key } from '../Cine';
 import { holdOn, type DuelOpts, type Stage } from '../duel';
 import type { Ask, Move, ShotOpts } from '../Fight';
 import type { GameApi } from '../zone';
-import { clamp01, ease, foot, hand, loud, pan, spot, TAU } from './kit';
+import { clamp01, ease, foot, hand, loud, pan, rings, spot, TAU } from './kit';
 
 /**
  * What the ones with a car to themselves are made of. Every one of them has a file of their own with what only they do;
@@ -220,6 +220,7 @@ export function waves(n: Npc, game: GameApi, o: Common & { dmg: number; count():
   const every = o.every ?? 0.8;
   return {
     ...base(o, 0.9, every * 4, 1.0, 0, o.far ?? 8), ask: 'jump',
+    due: (_, t) => rings(n, game, t, 0, every, o.count(), o.speed ?? 5.2),
     act: () => {
       const f = n.f!;
       const c = o.count();
@@ -233,6 +234,12 @@ export function waves(n: Npc, game: GameApi, o: Common & { dmg: number; count():
       return f.t > every * (c - 0.4);
     },
   };
+}
+
+/** Something that goes round and is at the player at 0.5, 1.5, 2.5 … s, `c` times (Move.due). */
+export function rounds(n: Npc, game: GameApi, t: number, c: number): { ask: Ask; left: number } | null {
+  const k = Math.max(0, Math.ceil(t - 0.5));
+  return k < c && game.fight.dist(n) < 2.4 ? { ask: 'jump', left: k + 0.5 - t } : null;
 }
 
 /** Things through the air at the player: they can be sent back. */
@@ -262,6 +269,8 @@ export function rain(n: Npc, game: GameApi, o: Common & { count(): number; every
   const sec = o.sec ?? 0.95;
   return {
     ...base(o, 0.7, every * 9, 1.1, o.near ?? 0, o.far ?? 11), ask: 'side', area: null, still: false,
+    // (each mark on the floor speaks for itself)
+    due: () => null,
     act: (_, __, dt) => {
       const f = n.f!;
       const c = o.count();
@@ -320,6 +329,8 @@ export function roll(n: Npc, game: GameApi, o: Common & {
   const slim = Math.abs(n.room.maxZ - n.room.minZ) < 4;
   return {
     ...base(o, 0.95, every * 5, 0.9, 1, o.far ?? 11), ask: o.ask ?? 'jump', area: { shape: 'lane', r: 13, w }, still: true,
+    // (those that are on their way speak for themselves: Fight.rows)
+    due: (_, t) => rings(n, game, t, 0, every, o.rows(), speed, 1, o.ask),
     start: () => {
       const f = n.f!;
       if (slim) {
@@ -358,11 +369,22 @@ export function roll(n: Npc, game: GameApi, o: Common & {
         let t = 0;
         let s = 0;
         const dmg = o.dmg * f.dmgK * game.fight.dmgK;
+        const row = {
+          n, ask: o.ask ?? 'jump',
+          left: (): number | null => {
+            const { pos } = game.player;
+            const [ex, ez] = [pos.x - ox, pos.y - oz];
+            const e = ex * dx + ez * dz - s;
+            return met || e < -0.3 || Math.abs(ez * dx - ex * dz) > w + 0.15 ? null : Math.max(0, e - 0.3) / speed;
+          },
+        };
+        game.fight.rows.add(row);
         goes(n, (dt) => {
           t += dt;
           s += speed * dt;
           const [x, z] = [ox + dx * s, oz + dz * s];
           const over = !inRoom(room, x, z, slim ? 0 : -0.2) || t > 6 || (!slim && s > 15);
+          if (over) game.fight.rows.delete(row);
           list.forEach((m, i) => {
             if (over) {
               game.fx.puff(m.position, 3);

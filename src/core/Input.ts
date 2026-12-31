@@ -1,7 +1,11 @@
 import * as THREE from 'three';
+import { Fingers, type Pads } from './Fingers';
 
-/** One verb (치기: the game picks kick / snatch / lift-and-throw), the jump, a quick step, the special, and the start. */
-export type Action = 'hit' | 'jump' | 'dash' | 'gun' | 'start';
+/**
+ * One verb (공격: the game picks kick / snatch / lift-and-throw), the jump, a quick step, the special, the start; and of a
+ * touch screen the big button, which is any of them (tap: game/Thumb.ts), and the little one, which jumps (hop).
+ */
+export type Action = 'hit' | 'jump' | 'dash' | 'gun' | 'start' | 'tap' | 'hop';
 
 const KEY_ACTIONS: Record<string, Action[]> = {
   Space: ['jump', 'start'],
@@ -14,7 +18,7 @@ const KEY_ACTIONS: Record<string, Action[]> = {
   ShiftRight: ['dash'],
   Enter: ['start'],
 };
-/** A mouse press that moves less than this and lifts sooner than this is a click (치기), not a look drag. */
+/** A mouse press that moves less than this and lifts sooner than this is a click (공격), not a look drag. */
 const CLICK_PX = 6;
 const CLICK_MS = 280;
 /** With the mouse captured, a raw pixel of movement turns the view this much of a dragged one. */
@@ -22,7 +26,7 @@ const LOCK_GAIN = 0.52;
 /** A single event above this is not a hand: browsers report such a jump now and then while the mouse is captured. */
 const LOCK_SPIKE = 260;
 
-/** Keyboard and mouse. Movement is camera-relative (x = right, y = forward). */
+/** Keyboard and mouse, or two thumbs. Movement is camera-relative (x = right, y = forward). */
 export class Input {
   private readonly keys = new Set<string>();
   private readonly held = new Set<Action>();
@@ -32,16 +36,46 @@ export class Input {
   readonly look = new THREE.Vector2();
   private readonly clickFrom = new THREE.Vector2();
   private clickAt = -1;
-  /** The mouse is captured: moving it looks around, a press is 치기 at once. */
+  /** The mouse is captured: moving it looks around, a press is 공격 at once. */
   private locked = false;
   private wantLock = false;
+  readonly fingers: Fingers;
+  /** Fingers play: a mouse is left alone. */
+  glass = false;
+  /** Seconds a press that the game has made of a tap stays held (see put). */
+  private readonly lasting = new Map<Action, number>();
   private readonly cleanups: (() => void)[] = [];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
+    pads: Pads,
+    /** A finger has touched the picture. */
+    onTouch: () => void,
     /** The mouse has been captured or let go; byPlayer = let go with ESC or by leaving the window, not by the game. */
     onLock?: (on: boolean, byPlayer: boolean) => void,
   ) {
+    this.fingers = new Fingers(canvas, pads, {
+      tap: (on) => {
+        this.pressed.add('tap');
+        this.pressed.add('start');
+        if (on) this.held.add('tap');
+      },
+      release: () => this.held.delete('tap'),
+      jump: (on) => {
+        if (!on) {
+          this.held.delete('jump');
+          return;
+        }
+        this.pressed.add('hop');
+        this.pressed.add('start');
+        this.held.add('jump');
+      },
+      touch: onTouch,
+      look: (dx, dy) => {
+        this.look.x += dx;
+        this.look.y += dy;
+      },
+    }, (target, type, fn) => this.on(target, type, fn));
     this.on(window, 'keydown', (e) => {
       const ev = e as KeyboardEvent;
       if (ev.repeat) return;
@@ -84,11 +118,12 @@ export class Input {
       this.look.y += ev.movementY * LOCK_GAIN;
     });
 
-    // Camera look: drag anywhere on the canvas (finger, or a mouse that is not captured).
+    // Camera look: drag anywhere on the canvas with a mouse that is not captured (fingers: Fingers.ts).
     this.on(canvas, 'contextmenu', (e) => e.preventDefault());
     this.on(canvas, 'pointerdown', (e) => {
       const ev = e as PointerEvent;
       this.pressed.add('start');
+      if (ev.pointerType !== 'mouse') return;
       if (this.locked) {
         if (ev.button === 0) {
           this.pressed.add('hit');
@@ -96,12 +131,12 @@ export class Input {
         }
         return;
       }
-      if (ev.pointerType === 'mouse' && this.wantLock) this.requestLock();
+      if (this.wantLock) this.requestLock();
       if (this.lookId !== null) return;
       this.lookId = ev.pointerId;
       this.lastLook.set(ev.clientX, ev.clientY);
       this.clickFrom.set(ev.clientX, ev.clientY);
-      this.clickAt = ev.pointerType === 'mouse' && ev.button === 0 ? performance.now() : -1;
+      this.clickAt = ev.button === 0 ? performance.now() : -1;
       try {
         canvas.setPointerCapture(ev.pointerId);
       } catch {
@@ -119,7 +154,7 @@ export class Input {
       const ev = e as PointerEvent;
       if (ev.pointerId !== this.lookId) return;
       this.lookId = null;
-      // left click without dragging = 치기
+      // left click without dragging = 공격
       if (e.type === 'pointerup' && this.clickAt >= 0 && performance.now() - this.clickAt < CLICK_MS && Math.hypot(ev.clientX - this.clickFrom.x, ev.clientY - this.clickFrom.y) < CLICK_PX) this.pressed.add('hit');
       this.clickAt = -1;
     };
@@ -138,8 +173,8 @@ export class Input {
    * who presses ESC, still has the drag look, and the next press on the picture asks again.
    */
   captureMouse(on: boolean): void {
-    this.wantLock = on;
-    if (on) this.requestLock();
+    this.wantLock = on && !this.glass;
+    if (this.wantLock) this.requestLock();
     else if (document.pointerLockElement === this.canvas) document.exitPointerLock();
   }
 
@@ -161,16 +196,42 @@ export class Input {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) out.x += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) out.y += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) out.y -= 1;
+    out.x += this.fingers.stick.x;
+    out.y -= this.fingers.stick.y;
     if (out.lengthSq() > 1) out.normalize();
     return out;
   }
 
+  /** The stick may run (Game takes that away while somebody stands close). */
+  mayRun = true;
+  private rim = false;
+  /** Shift, or the thumb at the rim of the stick. */
   get running(): boolean {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    this.rim = this.mayRun && this.fingers.push > (this.rim ? 0.82 : 0.94);
+    return this.rim || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
+  /** What a tap has turned out to be: as if that key had been pressed, and held for `sec` seconds. */
+  put(a: Action, sec = 0): void {
+    this.pressed.add(a);
+    if (sec > 0) this.lasting.set(a, sec);
+  }
+
+  /** The same without a press: it stays held for so long. */
+  keep(a: Action, sec: number): void {
+    this.lasting.set(a, Math.max(sec, this.lasting.get(a) ?? 0));
+  }
+
+  /** Once a frame: presses that were put run out. */
+  tick(dt: number): void {
+    for (const [a, t] of this.lasting) {
+      if (t > dt) this.lasting.set(a, t - dt);
+      else this.lasting.delete(a);
+    }
   }
 
   isHeld(a: Action): boolean {
-    return this.held.has(a);
+    return this.held.has(a) || this.lasting.has(a);
   }
 
   consume(a: Action): boolean {
@@ -185,11 +246,13 @@ export class Input {
     this.look.set(0, 0);
   }
 
-  /** Forget every held key and press (the page went to the background). */
+  /** Forget every held key, finger and press (the page went to the background). */
   reset(): void {
     this.keys.clear();
     this.held.clear();
     this.pressed.clear();
+    this.lasting.clear();
+    this.fingers.reset();
     this.lookId = null;
     this.clickAt = -1;
   }

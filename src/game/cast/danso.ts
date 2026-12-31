@@ -7,7 +7,7 @@ import type { Synth } from '../../systems/Audio';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
 import type { VillainDef } from './def';
-import { aimGrip, clamp01, ease, foot, grip, hand, lose, loud, pan, spot, TAU, type Grip } from './kit';
+import { aimGrip, clamp01, ease, foot, grip, hand, lose, loud, pan, rings, spot, TAU, type Grip } from './kit';
 
 /**
  * 1호선 단소 살인마. A swordsman who took the wrong weapon: straw hat, long coat, a basket of 단소 on the back.
@@ -371,7 +371,7 @@ export const danso: VillainDef = {
       want: () => (n.data.lastSweep ? 0.2 : 0.8),
       start: () => {
         n.data.lastSweep = 1;
-        game.hint('dansoLow', '{jump} 뛰기', { dur: 3 });
+        game.hint('dansoLow', '{jump} 점프', { dur: 3 });
       },
       act: (_, q, dt, first) => {
         const k = kits.get(n);
@@ -456,8 +456,9 @@ export const danso: VillainDef = {
     },
     {
       id: 'high', ask: 'jump', wind: 0.62, strike: 0.7, recover: 1.1, cool: [1.2, 2.2], near: 0, far: 9,
+      due: (_, t) => rings(n, game, t, 0, 0.53, (kits.get(n)?.phase ?? 1) === 3 ? 2 : 1, 5.4),
       want: () => 0,
-      start: () => game.hint('dansoHigh', '{jump} 뛰기', { dur: 3.4 }),
+      start: () => game.hint('dansoHigh', '{jump} 점프', { dur: 3.4 }),
       act: (_, q, __, first) => {
         const k = kits.get(n);
         const v = loud(game, n, 26);
@@ -482,7 +483,7 @@ export const danso: VillainDef = {
         const k = kits.get(n);
         if (k) k.passed = false;
         game.say(n, '돈다', 0.9, 'loud');
-        game.hint('dansoWhirl', game.player.room.rails?.length ? '손잡이 밑에서 {hang}' : '옆으로 비키기', { dur: 4, again: (n.data.whirls ?? 0) < 2 });
+        game.hint('dansoWhirl', game.player.room.rails?.length ? '손잡이 밑에서 {hang}' : '옆으로 피하기', { dur: 4, again: (n.data.whirls ?? 0) < 2 });
         n.data.whirls = (n.data.whirls ?? 0) + 1;
       },
       act: (_, q, dt, first) => whirl(n, game, q, dt, first),

@@ -104,7 +104,7 @@ export const DAYS: Record<DayId, DayDef> = {
     zones: ['monday'],
     start: 'monday',
     clock: [17, 42],
-    missions: [home, within(330), count('받아치기 3번', 'counters', 3)],
+    missions: [home, within(330), count('반격 3번', 'counters', 3)],
     intro: [
       { room: '부장님', lines: [say('부장님', '김대리 퇴근했어?'), me('네 방금 나왔습니다'), say('부장님', '아 그래 ㅎㅎ'), say('부장님', '내일 회의 자료만 오늘 좀 보내줘'), me('집 가서 보내드리겠습니다')] },
     ],
@@ -117,7 +117,7 @@ export const DAYS: Record<DayId, DayDef> = {
     zones: ['office'],
     start: 'office',
     clock: [18, 0],
-    missions: [home, none('한 번도 안 들키기', 'seen'), count('의자로 4명 치기', 'rides', 4)],
+    missions: [home, none('한 번도 안 들키기', 'seen'), count('의자로 4명 들이받기', 'rides', 4)],
     intro: [
       { room: '우리 팀 6', lines: [say('부장님', '저녁 시켰습니다~ 다들 남아 있지?'), say('박 과장', '넵'), say('이 사원', '넵'), me('저는 집에 일이 있어서 먼저 가보겠습니다'), say('부장님', '무슨 일?'), me('집에 가는 일이요'), say('부장님', '김대리 사원증 내 방에 있던데 ㅎㅎ')] },
     ],
@@ -245,7 +245,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'star15', name: '개근', text: '한 주 별 15개 전부', done: (s) => starCount(s, false) >= 15, now: (s) => [starCount(s, false), 15] },
   { id: 'streak15', name: '몸 풀림', text: '15연타', done: (s) => s.totals.streak >= 15, now: (s) => [Math.min(15, s.totals.streak), 15] },
   { id: 'streak40', name: '야근 체질', text: '40연타', done: (s) => s.totals.streak >= 40, now: (s) => [Math.min(40, s.totals.streak), 40] },
-  total('counter30', '눈치 100단', '받아치기 30번', 'counters', 30),
+  total('counter30', '눈치 100단', '반격 30번', 'counters', 30),
   total('return15', '반송 처리', '날아온 물건 15번 되받아치기', 'returns', 15),
   total('swing15', '손잡이 두 개 쓰는 사람', '매달려서 양발차기로 15명', 'swings', 15),
   total('fly40', '붕 뜬 사람', '날아차기로 40명', 'flies', 40),
@@ -255,7 +255,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   total('window12', '밤하늘의 별', '창밖으로 12명', 'windows', 12),
   { id: 'nohit', name: '옷 구김 없음', text: '한 대도 안 맞고 하루 깨기', done: (_, r) => !!r && r.won && r.day !== 'inf' && r.stats.hurt === 0 },
   { id: 'kind', name: '모르는 사람은 안 건드림', text: '애먼 사람 안 치고 하루 깨기', done: (_, r) => !!r && r.won && r.day !== 'inf' && r.stats.innocents === 0 && r.stats.taught >= 5 },
-  total('chair15', '의자 면허', '의자로 15명 치기', 'rides', 15),
+  total('chair15', '의자 면허', '의자로 15명 들이받기', 'rides', 15),
   total('snow60', '눈사람 미안', '눈사람 60개', 'snowmen', 60),
   { id: 'inf10', name: '막차가 안 끝남', text: '무한 열차 10칸', done: (s) => s.totals.cars >= 10, now: (s) => [Math.min(10, s.totals.cars), 10] },
   { id: 'inf25', name: '이 구역 승무원', text: '무한 열차 25칸', done: (s) => s.totals.cars >= 25, now: (s) => [Math.min(25, s.totals.cars), 25] },
@@ -328,7 +328,7 @@ export interface Mods {
   money: number;
   /** With less than 40 % of the health left: this much harder. */
   last: number;
-  /** How good the lid is that takes a blow now and then, and the umbrella that opens with every 받아치기 (0 = none). */
+  /** How good the lid is that takes a blow now and then, and the umbrella that opens with every 반격 (0 = none). */
   lid: number;
   wave: number;
   /** Of the things that are thrown at the player this share just drops (0..1). */
@@ -471,7 +471,7 @@ export class Campaign {
       if (s.tips > s.paid) lines.push(['지갑', s.tips - s.paid]);
     } else {
       if (s.taught > 0) lines.push([`참교육 ${s.taught}명`, s.taught * 300]);
-      if (s.counters > 0) lines.push([`받아치기 ${s.counters}번`, s.counters * 300]);
+      if (s.counters > 0) lines.push([`반격 ${s.counters}번`, s.counters * 300]);
       if (s.style > 0) lines.push([`사이다 ${s.style}번`, s.style * 500]);
       if (s.tips > 0) lines.push(['보너스', s.tips]);
     }

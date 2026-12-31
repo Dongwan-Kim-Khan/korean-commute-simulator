@@ -540,7 +540,7 @@ export class ViewModel {
     this.throwT = 0.3;
   }
 
-  /** 받아치기: the open left hand swats the blow aside. */
+  /** 반격: the open left hand swats the blow aside. */
   slap(): void {
     this.slapT = 0.26;
   }

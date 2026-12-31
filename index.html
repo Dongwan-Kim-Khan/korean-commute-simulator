@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1b2a4a" />
+    <meta name="theme-color" content="#1d1a24" />
     <meta name="description" content="%TEXT%" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
@@ -16,24 +16,29 @@
     <meta property="og:title" content="%NAME%" />
     <meta property="og:description" content="%TEXT%" />
     <meta property="og:url" content="%ADDRESS%/" />
-    <meta property="og:image" content="%ADDRESS%/og.jpg" />
+    <meta property="og:image" content="%ADDRESS%/og.jpg%PICTURE%" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/src/styles.css" />
     <link rel="stylesheet" href="/src/ui/menu.css" />
+    <link rel="stylesheet" href="/src/ui/front.css" />
+    <link rel="stylesheet" href="/src/ui/touch.css" />
     <title>%NAME%</title>
     <script>
-      // a phone or a tablet has no keys to play with: it gets the address to take to a laptop (main.ts stops there)
+      // a phone or a tablet has no keys: there a stick and two buttons play the same game (Game.setTouch)
       window.__PHONE__ = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
-      if (window.__PHONE__) document.documentElement.className = 'phone';
+      if (window.__PHONE__) document.documentElement.className = 'touch';
       // the world of the day to go on with sets off together with the code: Baked.ts picks these up
-      else (function () {
+      (function () {
         var worlds = { mon: 'monday', tue: 'office', wed: 'alley', thu: 'hill', fri: 'train' };
         var days = Object.keys(worlds);
         var day = 'mon';
         try {
-          var done = (JSON.parse(localStorage.getItem('toegeun-save-v1')) || {}).cleared || [];
+          var save = JSON.parse(localStorage.getItem('toegeun-save-v1')) || {};
+          var done = save.cleared || [];
+          // somebody who has been here before: the title offers to go on (Front.ts)
+          if (done.length || (save.read || []).length) document.documentElement.classList.add('back');
           day = /* test */ new URLSearchParams(location.search).get('day') || /* end */ days.filter(function (d) { return done.indexOf(d) < 0; })[0] || 'fri';
         } catch (e) {}
         var name = worlds[day] || 'train';
@@ -48,7 +53,7 @@
     </script>
   </head>
   <body>
-    <main id="app">
+    <main id="app" class="up-title front">
       <canvas id="game-canvas" aria-label="게임 화면"></canvas>
       <div id="fx-layer" aria-hidden="true"></div>
       <div id="vignette" aria-hidden="true"></div>
@@ -81,7 +86,7 @@
       <div id="style" hidden><b></b><i><u></u></i><span id="streak"></span></div>
       <div id="found" hidden><b></b><span></span></div>
 
-      <div id="key-hints"><kbd>WASD</kbd>이동 <kbd class="look-lock">마우스</kbd><kbd class="look-drag">드래그</kbd>시점 <kbd>클릭</kbd>치기 <kbd>Space</kbd>점프 <kbd>Shift</kbd>달리기 <kbd>Q</kbd>탕 <kbd>ESC</kbd>멈춤</div>
+      <div id="key-hints"><kbd>WASD</kbd>이동 <kbd class="look-lock">마우스</kbd><kbd class="look-drag">드래그</kbd>시점 <kbd>클릭</kbd>공격 <kbd>Space</kbd>점프 <kbd>Shift</kbd>달리기 <kbd>Q</kbd>탕 <kbd>ESC</kbd>멈춤</div>
       <div id="key-own" hidden></div>
 
       <div id="boss" hidden><b id="boss-name"></b><div class="bar"><i id="boss-fill"></i></div><span id="boss-state"></span></div>
@@ -93,16 +98,46 @@
       <div id="skip" hidden></div>
       <div id="hint" hidden></div>
 
+      <div id="thumbs" class="new" aria-hidden="true">
+        <div id="stick"><div id="knob"></div></div>
+        <button id="btn-act" type="button" tabindex="-1"><b>공격</b></button>
+        <button id="btn-jump" type="button" tabindex="-1">점프</button>
+        <div id="swipe"><i></i></div>
+      </div>
+
+      <!-- the first picture (assets_src/front): it stands here before any code does, and Front.ts adds the kick -->
+      <div id="front" class="talk" aria-hidden="true">
+        <div class="scene">
+          <picture><source media="(orientation: landscape)" srcset="/src/ui/front/wide.webp" /><img src="/src/ui/front/tall.webp" alt="" fetchpriority="high" /></picture>
+          <picture class="shut"><source media="(orientation: landscape)" srcset="/src/ui/front/wide-blink.webp" /><img src="/src/ui/front/tall-blink.webp" alt="" fetchpriority="low" /></picture>
+          <canvas></canvas>
+          <p class="say">저 다음에 내려요</p>
+          <p class="say">안쪽은 답답해서요</p>
+        </div>
+      </div>
+
       <div id="screen-title" class="screen">
         <div class="title-main">
-          <div class="led-sign">
-            <div class="led-route">1742</div>
-            <h1 class="led-text">%NAME%</h1>
+          <h1 class="logo" aria-label="%NAME%">
+%LOGO%
+          </h1>
+          <p class="tagline">퇴근길 빌런 참교육 게임</p>
+          <p id="title-note" hidden></p>
+          <div class="title-go">
+            <button id="btn-start" type="button"><b>게임 시작</b><small></small></button>
+            <button id="btn-card" type="button">기록 카드</button>
           </div>
-          <button id="btn-start" type="button" class="reader">
-            <span class="reader-screen">불러오는 중</span>
-            <span class="reader-pad">시작</span>
-          </button>
+          <script>
+            // the code is still on its way: the button says the right thing already, and a press counts (Game.start)
+            (function (b) {
+              if (document.documentElement.classList.contains('back')) b.firstChild.textContent = '이어하기';
+              b.onclick = function () {
+                window.__PRESSED__ = true;
+                b.classList.add('wait');
+                b.firstChild.textContent = '불러오는 중';
+              };
+            })(document.getElementById('btn-start'));
+          </script>
         </div>
         <div class="timecard">
           <div class="tc-head"><b>출퇴근 기록</b><span id="tc-who"></span></div>
@@ -136,9 +171,9 @@
       <div id="screen-pause" class="screen" hidden>
         <div class="led-sign"><div class="led-text">잠깐 멈춤</div></div>
         <ul id="pause-marks">
-          <li class="tell-hit"><b>!</b><span>클릭</span></li>
-          <li class="tell-jump"><b>!</b><span>Space</span></li>
-          <li class="tell-side"><b>!</b><span>비키기</span></li>
+          <li class="tell-hit"><b>!</b><span class="by-key">클릭</span><span class="by-thumb">반격</span></li>
+          <li class="tell-jump"><b>!</b><span class="by-key">Space</span><span class="by-thumb">점프</span></li>
+          <li class="tell-side"><b>!</b><span>회피</span></li>
         </ul>
         <div id="pause-goals"></div>
         <button id="btn-resume" type="button">이어서 가기</button>
@@ -174,39 +209,6 @@
       <div id="curtain" aria-hidden="true"></div>
       <div id="toasts" aria-live="polite"></div>
       <div id="fps" hidden></div>
-
-      <div id="laptop">
-        <video id="laptop-film" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-        <script>
-          // the game at work, for those who cannot play it here: only a phone asks for it. It comes as a whole, because Cloudflare
-          // Pages does not hand out pieces of a file and an iPhone shows no film from an address that does not
-          if (window.__PHONE__) (function () {
-            var film = document.getElementById('laptop-film');
-            film.poster = 'phone.jpg';
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            var go = function () {
-              var p = film.src && film.paused && film.play();
-              if (p) p.catch(function () {});
-            };
-            var from = function (address) { film.src = address; go(); };
-            film.addEventListener('error', function () { from('phone.mp4'); }, { once: true });
-            // a phone that saves its battery starts no film by itself: the first touch does
-            addEventListener('touchend', go);
-            fetch('phone.mp4').then(function (r) { return r.arrayBuffer(); }).then(function (b) {
-              from(URL.createObjectURL(new Blob([b], { type: 'video/mp4' })));
-            }).catch(function () {});
-          })();
-        </script>
-        <div class="led-sign">
-          <div class="led-route">1742</div>
-          <b class="led-text">%NAME%</b>
-        </div>
-        <div class="laptop-ask">
-          <p>노트북이나 컴퓨터에서 하는 게임입니다</p>
-          <button id="laptop-send" type="button">주소 복사하기</button>
-          <small id="laptop-at"></small>
-        </div>
-      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
     <!-- visits -->

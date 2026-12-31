@@ -9,7 +9,7 @@ import { MIRRORED } from '../../world/AlleyWorld';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
 import type { VillainDef } from './def';
-import { clamp01, ease, hand, lose, loud, mutter, pan, spot, TAU, WARM } from './kit';
+import { clamp01, ease, hand, lose, loud, mutter, pan, rings, spot, TAU, WARM } from './kit';
 
 /**
  * 마이크 안 놓는 사람. Every attack is something a singer asks of the room:
@@ -173,22 +173,22 @@ function after(n: Npc): string | null {
 
 /** A held note: one ring per beat, over which one jumps. */
 function note(n: Npc, game: GameApi, songs: number): Move {
-  const rings = songs + 1;
+  const count = songs + 1;
   const every = [0.7, 0.62, 0.55][songs];
   return {
-    id: `note${songs}`, ask: 'jump', wind: 0.92, strike: 0.45 + rings * every, recover: 0.75, cool: [0.7, 1.3], near: 0, far: 15,
+    id: `note${songs}`, ask: 'jump', wind: 0.92, strike: 0.45 + count * every, due: (_, t) => rings(n, game, t, 0.05, every, count, 6.4), recover: 0.75, cool: [0.7, 1.3], near: 0, far: 15,
     want: (_, d) => (phaseOf(n) !== songs ? 0 : d > 3.4 ? 2.4 : 0.9),
     start: () => {
       n.data.ring = 0;
       game.say(n, pick(game, LINES.jump), 1.1, 'loud');
       sing(game, pan(game, n), 220, 0.95, 0.24 * loud(game, n, 30), { to: 440, vib: 0.02 });
-      game.hint('singJump', '{jump} 뛰기', { dur: 3.4 });
+      game.hint('singJump', '{jump} 점프', { dur: 3.4 });
     },
     act: (_, q, dt) => {
-      const t = q * (0.45 + rings * every);
+      const t = q * (0.45 + count * every);
       game.fight.aimAt(n, dt, 5);
       n.data.sing = 0.2;
-      if (n.data.ring >= rings || t < 0.05 + n.data.ring * every) return;
+      if (n.data.ring >= count || t < 0.05 + n.data.ring * every) return;
       const i = n.data.ring;
       n.data.ring += 1;
       sing(game, pan(game, n), [523, 587, 659][i] * 0.985, every * 0.95, 0.3 * loud(game, n, 30), { vib: 0.05 });
@@ -207,7 +207,11 @@ function round(n: Npc, game: GameApi, songs: number): Move {
   const count = [1, 2, 3][songs];
   const every = [1.02, 0.94, 0.86][songs];
   return {
-    id: `swing${songs}`, ask: () => (rigs.get(n)?.rounds[0] === 'hi' ? 'duck' : 'jump'), area: { shape: 'round', r: 3.4, along: true }, now: () => micNow(n, game, every), wind: 0.86, strike: count * every + 0.12, recover: 0.95, cool: [0.8, 1.4], near: 0, far: 3.7,
+    id: `swing${songs}`, ask: () => (rigs.get(n)?.rounds[0] === 'hi' ? 'duck' : 'jump'), area: { shape: 'round', r: 3.4, along: true }, now: () => micNow(n, game, every), due: (_, t) => {
+      const k = Math.max(0, Math.ceil(t / every - 0.5));
+      const h = rigs.get(n)?.rounds[k];
+      return h && game.fight.dist(n) < 3.7 ? { ask: h === 'hi' ? 'duck' : 'jump', left: (k + 0.5) * every - t } : null;
+    }, wind: 0.86, strike: count * every + 0.12, recover: 0.95, cool: [0.8, 1.4], near: 0, far: 3.7,
     want: (_, d) => (phaseOf(n) !== songs ? 0 : d < 4.2 ? 2.6 : 0.4),
     start: () => {
       const g = rigs.get(n);
@@ -218,7 +222,7 @@ function round(n: Npc, game: GameApi, songs: number): Move {
       if (count === 3 && game.rng() < 0.5) g.rounds[2] = g.rounds[1];
       g.k = -1;
       call(n, game, g.rounds[0]);
-      game.hint(g.rounds[0] === 'hi' ? 'singDuck' : 'singLow', g.rounds[0] === 'hi' ? '{run} + {hit} 숙이기' : '{jump} 뛰기', { dur: 3.4 });
+      game.hint(g.rounds[0] === 'hi' ? 'singDuck' : 'singLow', g.rounds[0] === 'hi' ? '{run} + {hit} 숙이기' : '{jump} 점프', { dur: 3.4 });
     },
     ready: (_, q, dt) => {
       const g = rigs.get(n);

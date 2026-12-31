@@ -8,7 +8,7 @@ import { ease, hand, sign, turnTo, walkTo } from '../../game/cast/kit';
 import type { Button, GameApi, Zone } from '../../game/zone';
 import type { Box2 } from '../../world/Rooms';
 import type { Car } from '../../world/TrainWorld';
-import { aimed, Flights } from '../wares';
+import { aimed, Flights, SLACK_GLASS, touched } from '../wares';
 
 /**
  * 만물상. Stands by the door behind a cart with an amplifier on the belly and sits the fight out; when it is quiet
@@ -285,6 +285,12 @@ export class Vendor {
     return this.act === 'talk' && this.up > 0.9 && o?.ware && o.k > 0.9 ? o.g.getWorldPosition(new THREE.Vector3()) : null;
   }
 
+  /** One of the goods, touched in the picture. */
+  pick(ray: THREE.Ray): THREE.Vector3 | null {
+    if (this.act !== 'talk' || this.up < 0.6) return null;
+    return touched(ray, this.goods.filter((o) => o.ware && o.k > 0.6).map((o) => o.g.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0))), 3.4);
+  }
+
   button(game: GameApi): Button | null {
     this.look = -1;
     if (this.act !== 'talk' || this.up < 0.6) return null;
@@ -292,7 +298,9 @@ export class Vendor {
     this.goods.forEach((o, i) => {
       if (!o.ware || o.k < 0.6) return;
       const p = o.g.getWorldPosition(this.p);
-      const a = aimed(game.camera, p.x, p.y + 0.1, p.z, 0.12, 2.3);
+      let a = aimed(game.camera, p.x, p.y + 0.1, p.z, 0.12, 2.3, game.touch ? SLACK_GLASS : undefined);
+      // (a thumb gets whatever is nearest to the middle: rather one there is money for)
+      if (game.touch && this.shelf?.at(i)?.poor) a += 0.3;
       if (a >= least) return;
       least = a;
       this.look = i;

@@ -1181,12 +1181,15 @@ export class Sneak extends Part {
     if (to && left - Math.hypot(to.x - p.x, to.y - p.y) > 1) way.at.set(to.x, 1.7, to.y);
     else if (this.card) way.at.set(CARD[0], 1.65, -7.1);
     else if (this.open) way.at.set(x, 1.9, z);
-    else way.at.set(35.45, 2.05, 2.45);
+    else {
+      way.at.set(35.45, 2.05, 2.45);
+      way.look = 1.25;
+    }
     way.id = this.card ? 1 : this.open ? 3 : 2;
     way.left = left;
     way.near = 0.9;
     way.keep = 99;
-    return this.open ? 5 : 11;
+    return this.open ? 5 : game.touch ? 7 : 11;
   }
   goal(): [number, number, number?] | null {
     if (this.card) return [CARD[0], CARD[1]];

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Npc } from '../entities/Npc';
 import type { OwnPose } from '../entities/Person';
-import { words } from '../ui/keys';
+import { keyUi, words } from '../ui/keys';
 import { inRoom, type Box2, type Room } from '../world/Rooms';
 import type { GameApi } from './zone';
 
@@ -118,7 +118,6 @@ export class Cine {
   private readonly v = new THREE.Vector3();
 
   constructor(private readonly host: CineHost) {
-    words($('skip'), '{hit} 넘기기');
     this.rayBox.style.setProperty('--lines', `url(${rays()})`);
   }
 
@@ -150,6 +149,7 @@ export class Cine {
     this.pos.copy(e.p);
     this.look.copy(e.l);
     this.fov = e.fov;
+    words($('skip'), keyUi.touch ? '터치해서 넘기기' : '{hit} 넘기기');
     $('skip').hidden = o.skip !== true;
   }
 
@@ -255,7 +255,8 @@ export class Cine {
     const e = this.qte;
     this.want = what;
     e.className = what === 'mash' ? 'mash' : 'tap';
-    words(e.querySelector('p')!, what === 'mash' ? '{hit}' : `{${what}}`);
+    // (on a touch screen any place will do)
+    words(e.querySelector('p')!, keyUi.touch ? '터치' : what === 'mash' ? '{hit}' : `{${what}}`);
     this.note(note);
     e.style.setProperty('--q', '1');
     e.style.setProperty('--s', '2.7');

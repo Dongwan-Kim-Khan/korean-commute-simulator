@@ -6,7 +6,7 @@ import { softBox } from '../../entities/Toy';
 import { sameSpace } from '../../world/Rooms';
 import type { GameApi } from '../zone';
 import type { VillainDef } from './def';
-import { aimGrip, clamp01, foot, grip, hand, loseGrip, loud, mutter, pan, turnTo, walkTo, type Grip } from './kit';
+import { aimGrip, clamp01, foot, grip, hand, loseGrip, loud, mutter, pan, rings, turnTo, walkTo, type Grip } from './kit';
 
 /**
  * 등산 스틱. In colours that can be seen from a helicopter, a rucksack higher than the head with a cup on it,
@@ -212,8 +212,9 @@ export const hiker: VillainDef = {
     },
     {
       id: 'yaho', ask: 'jump', wind: 0.8, strike: 0.5, recover: 0.95, cool: [2.4, 3.6], near: 1.4, far: 7,
+      due: (_, t) => rings(n, game, t, 0, 0.42, 2, 5),
       want: () => (file(n, game).length > 1 ? 0.6 : 0.9),
-      start: () => game.hint('yaho', '{jump} 뛰기', { dur: 2.6 }),
+      start: () => game.hint('yaho', '{jump} 점프', { dur: 2.6 }),
       act: (_, __, ___, first) => {
         if (!first) return;
         const v = loud(game, n, 18);

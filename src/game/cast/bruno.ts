@@ -6,7 +6,7 @@ import { softBox } from '../../entities/Toy';
 import type { Loose } from '../Loose';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
-import { at, blow, choose, dash, part, pick, poses, prowl, puffs, see, shove, sound, tall, waves, type Show } from './big';
+import { at, blow, choose, dash, part, pick, poses, prowl, puffs, rounds, see, shove, sound, tall, waves, type Show } from './big';
 import type { VillainDef } from './def';
 import { clamp01, ease, foot, hand, lose, spot, TAU } from './kit';
 
@@ -260,6 +260,7 @@ export const bruno: VillainDef = {
         const q = (n.f!.t + 0.5) % 1;
         return q > 0.72 ? 'jump' : null;
       },
+      due: (_, t) => rounds(n, game, t, part(n) === 1 ? 3 : 4),
       act: (_, __, dt, first) => {
         const f = n.f!;
         const c = part(n) === 1 ? 3 : 4;

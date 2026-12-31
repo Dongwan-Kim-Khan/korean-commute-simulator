@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ToyMood } from '../entities/Toy';
 import { Brawl, type Cast } from '../game/Brawl';
+import type { Ask } from '../game/Fight';
 import { team } from '../game/cast/alley';
 import { called } from '../game/cast/singer';
 import { WORLD, type Drive, type GameApi, type ShadowPut, type Way, type Zone } from '../game/zone';
@@ -331,6 +332,16 @@ export class AlleyZone implements Zone {
   drive(_game: GameApi, dt: number, d: Drive): void {
     if (this.taxi?.act === 'ride') this.taxi.drive(dt);
     else if (this.line?.carried) this.line.drive(dt, d);
+  }
+
+  beside(): boolean {
+    return true;
+  }
+
+  /** Under the row of linked arms, off the last crate onto the umbrellas. */
+  asks(): Ask | null {
+    if (this.stage === 'roofs') return this.line?.leap() ? 'jump' : null;
+    return this.chain.near() ? 'duck' : null;
   }
 
   onHit(): boolean {

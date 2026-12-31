@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Npc } from '../../entities/Npc';
 import type { Poser } from '../../entities/Person';
 import { sameSpace } from '../../world/Rooms';
+import type { Ask } from '../Fight';
 import type { GameApi } from '../zone';
 
 /** What the people in cast/ are made of: hands that go to a point, small talk, hands full. */
@@ -55,6 +56,15 @@ export function foot(p: Poser, side: 'L' | 'R', k: number, x: number, y: number,
 
 /** Metres to the player, or Infinity when they are somewhere else. */
 export const near = (game: GameApi, n: Npc): number => Math.hypot(game.player.pos.x - n.pos.x, game.player.pos.y - n.pos.y);
+
+/**
+ * Waves along the floor that set out from them at `first`, `first + every` … (s after the blow began), `c` of them: when
+ * the next one is under the player (Move.due). `off`: how far in front of them they come up.
+ */
+export function rings(n: Npc, game: GameApi, t: number, first: number, every: number, c: number, speed: number, off = 0.4, ask: Ask = 'jump'): { ask: Ask; left: number } | null {
+  const i = Math.max(0, Math.ceil((t - first) / every));
+  return i < c ? { ask, left: first + i * every - t + Math.max(0, near(game, n) - off) / speed } : null;
+}
 
 /** Says something to nobody in particular now and then, while they have not noticed the player. */
 export function mutter(n: Npc, game: GameApi, dt: number, lines: readonly string[], every = 4.5, reach = 9): void {

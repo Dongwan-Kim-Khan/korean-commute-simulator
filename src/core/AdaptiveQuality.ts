@@ -69,6 +69,8 @@ export class AdaptiveQuality {
   lite: boolean;
   /** How many times the scale has changed. */
   changes = 0;
+  /** 60 pictures a second are enough (a phone gets hot, and a sharp picture is worth more there). */
+  sixty = false;
 
   private clock = 0;
   private hold_ = 0;
@@ -148,7 +150,7 @@ export class AdaptiveQuality {
 
   /** The display's refresh interval: the fastest stable frames (10th percentile), snapped to a real refresh rate. */
   private refresh(): number {
-    if (this.calm.length < 90) return REFRESH_MS[2];
+    if (this.sixty || this.calm.length < 90) return REFRESH_MS[2];
     const sorted = [...this.calm].sort((x, y) => x - y);
     const p10 = sorted[Math.floor(sorted.length * 0.1)];
     let best = REFRESH_MS[0];

@@ -123,7 +123,7 @@ function strip(n: Npc, game: GameApi): void {
 
 export const lancelot: VillainDef = {
   name: STARS.box.name,
-  page: '택배 상자로 갑옷을 지어 입었다. 방패는 받아치고, 장우산을 겨누면 길에서 비킨다. 우산이 펴지면 떨어지고, 방패를 타고 미끄러져 오면 뛴다',
+  page: '택배 상자로 갑옷을 지어 입었다. 방패는 반격하고, 장우산을 겨누면 길에서 비킨다. 우산이 펴지면 떨어지고, 방패를 타고 미끄러져 오면 뛴다',
   style: 'boss',
   busy: true,
   lines: ['취급주의', '기사 앞이다'],

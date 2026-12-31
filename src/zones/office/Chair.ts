@@ -690,7 +690,12 @@ export class Chair extends Part {
     n.person.browAngry = r.state === 'wind' || r.state === 'bump' ? 1 : 0.5;
   }
 
-  /** 치기 on the chair: the boss beside, or the floor. */
+  /** 공격 on the chair: the boss beside, or the floor. */
+  beside(): boolean {
+    const r = this.boss;
+    return !!r && r.state !== 'spin' && Math.abs(r.s - this.s - 0.8) < 1.7 && Math.abs(r.u - this.u) < 1.9;
+  }
+
   hit(): boolean {
     const { game } = this;
     if (!this.riding || this.over) return this.riding;
@@ -716,7 +721,7 @@ export class Chair extends Part {
         game.stat('counters');
         game.audio.counter();
         game.fx.flash(0.24, 90, '#fff2c8');
-        game.fx.pop('받아치기', game.headPos(n).add(new THREE.Vector3(0, 0.3, 0)), 'strike', 1.2);
+        game.fx.pop('반격', game.headPos(n).add(new THREE.Vector3(0, 0.3, 0)), 'strike', 1.2);
         game.slowmo(0.45);
         game.say(n, this.zone.words.out[0], 1.4, 'loud');
         this.v += 1.5;

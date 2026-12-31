@@ -15,12 +15,22 @@ import type { GameApi } from './zone';
  * Villains who fight back.
  *
  * Every attack is announced: a red '!' and a wind-up long enough to answer (step aside, jump, slide, or hit
- * at the last moment = 받아치기). Only a few may attack at the same time (tokens), the rest circle and wait,
+ * at the last moment = 반격). Only a few may attack at the same time (tokens), the rest circle and wait,
  * so a crowd is dangerous but readable. What each one does is something people do on the way home: shoulder
  * through, swing a backpack round, poke with a long umbrella, throw things, grab an arm and not let go.
  */
 /** What helps against a blow: hit back in the last moment, jump, get out of the way, kick the thing back, hang from a strap. */
 export type Ask = 'hit' | 'jump' | 'side' | 'back' | 'hang' | 'duck';
+/** Something on its way to the player: what helps, how many seconds there are left, and whose it is. */
+export interface Coming {
+  ask: Ask;
+  left: number;
+  n: Npc | null;
+  /** The answer to it counts already (hitting back only does at the very end). */
+  open: boolean;
+  /** It is the blow of `n` itself: whoever gets out of its way has got out of all of it. */
+  whole: boolean;
+}
 /** Where it is going to land, drawn on the floor while it is announced: a fan before them, all round them, a lane toward the player. */
 export interface Area {
   shape: 'fan' | 'round' | 'lane';
@@ -119,13 +129,15 @@ export interface Move {
   near: number;
   far: number;
   pose?: AttackStyle;
-  /** What helps against it. Left out: 받아치기 if there is an `answer`, kicking it back if they throw, else out of the way. */
+  /** What helps against it. Left out: 반격 if there is an `answer`, kicking it back if they throw, else out of the way. */
   ask?: Ask | (() => Ask);
   /** Where it lands. Left out: from the reach and the ask. */
   area?: Area | null;
   /** While it is going on: what to do this very moment (a rope coming round, high or low). */
   now?(n: Npc): Ask | null;
-  /** 받아치기 works on it when the player is this near (m). Leave out for things that cannot be answered. */
+  /** The next time it comes round to the player, `t` seconds after the blow began (below 0 while it is announced). */
+  due?(n: Npc, t: number): { ask: Ask; left: number } | null;
+  /** 반격 works on it when the player is this near (m). Leave out for things that cannot be answered. */
   answer?: number;
   /** The answer still counts while they are acting (a run-up). */
   running?: boolean;
@@ -179,6 +191,8 @@ export interface Fighter {
   spot: Spot | null;
   /** The player got out of it in the very last moment: they stumble over their own blow. */
   slip: boolean;
+  /** Counts their blows. */
+  no: number;
   landed: boolean;
   /** Knock-back still to slide off. */
   readonly push: THREE.Vector2;
@@ -391,7 +405,7 @@ export interface FightHost {
   style(what: 'dodge' | 'return' | 'free' | 'caught'): void;
 }
 
-/** How far into a wind-up the answer still counts as 받아치기 (s before the blow). */
+/** How far into a wind-up the answer still counts as 반격 (s before the blow). */
 const COUNTER_WINDOW = 0.42;
 const ARC = 0.62; // cos of the half-angle in which an attacker can hit
 /** Seconds from the '!' of one to the '!' of the next one. */
@@ -420,7 +434,7 @@ export class Fight {
     this.pace = v;
   }
   get windK(): number {
-    return this.warn * (this.late ? 0.85 : 1) * (1 + 0.07 * this.mercy) * this.drag;
+    return this.warn * (this.late ? 0.85 : 1) * (1 + 0.07 * this.mercy) * this.drag * (this.glass ? 1.16 : 1);
   }
   set windK(v: number) {
     this.warn = v;
@@ -443,6 +457,8 @@ export class Fight {
   mercy = 0;
   /** A computer that only just keeps up: the '!' stays a little longer (1..1.25). */
   drag = 1;
+  /** Played on glass with two thumbs: more notice, and more time to hit back in. */
+  glass = false;
   /** Seconds between the '!' of one and that of the next: time to breathe. */
   gap = GAP;
   private lull = 0;
@@ -470,6 +486,8 @@ export class Fight {
   }
 
   reset(): void {
+    this.rows.clear();
+    this.past.n = null;
     this.holder = null;
     this.holdN = 0;
     for (const s of this.shots) s.mesh.removeFromParent();
@@ -484,7 +502,7 @@ export class Fight {
     this.screen.clear();
     this.bits.clear();
     this.things.clear();
-    this.counterWindow = COUNTER_WINDOW;
+    this.counterWindow = COUNTER_WINDOW + (this.glass ? 0.16 : 0);
     this.tokens = 1;
     this.dmgK = 1;
     this.speedK = 1;
@@ -529,7 +547,7 @@ export class Fight {
     const hp = (opts.hp ?? def.hp) * (opts.hpK ?? 1);
     const f: Fighter = {
       style, hp, max: hp, lv: opts.lv ?? 0, armor: opts.armor ?? false, state: 'idle', t: 0, cool: 0.4 + rng() * 1.2, side: rng() < 0.5 ? 1 : -1, token: false, turnT: 0,
-      sight: opts.sight ?? 9, awake: opts.awake ?? false, calm: opts.calm ?? false, dmgK: opts.dmgK ?? 1, speedK: opts.speedK ?? 1, windK: opts.windK ?? 1, dx: 0, dz: 0, spot: null, slip: false, landed: false, push: new THREE.Vector2(),
+      sight: opts.sight ?? 9, awake: opts.awake ?? false, calm: opts.calm ?? false, dmgK: opts.dmgK ?? 1, speedK: opts.speedK ?? 1, windK: opts.windK ?? 1, dx: 0, dz: 0, spot: null, slip: false, no: 0, landed: false, push: new THREE.Vector2(),
       prop: opts.prop ?? 'cup', lines: opts.lines ?? [], via: null, viaT: 0, onKo: opts.onKo ?? null, move: 'slam', shots: 0, same: 0, sameAt: 0, cover: 0, coverAt: 0,
       moves: opts.moves ?? null, mv: null, mvDef: null, guard: opts.guard ?? false, wary: 0,
       soft: opts.soft ?? 1, ring: opts.ring ?? def.ring, tick: opts.tick ?? null, react: opts.react ?? null, brain: opts.brain ?? null, duel: null,
@@ -671,7 +689,7 @@ export class Fight {
     return 'up';
   }
 
-  /** Does this bounce off? Wait for an opening, make one with 받아치기, or swing the bag. */
+  /** Does this bounce off? Wait for an opening, make one with 반격, or swing the bag. */
   blocks(n: Npc, b: Blow): boolean {
     const f = n.f!;
     if (!f.guard && f.style !== 'boss') return false;
@@ -977,6 +995,116 @@ export class Fight {
     return null;
   }
 
+  /** The blow the player got out of last with the right button, and whose it was: none of it hurts any more, however long it goes on. */
+  private readonly past: { n: Npc | null; no: number } = { n: null, no: 0 };
+  getOut(n: Npc): void {
+    this.past.n = n;
+    this.past.no = n.f!.no;
+  }
+  isOut(n: Npc): boolean {
+    return n === this.past.n && n.f?.no === this.past.no;
+  }
+
+  private readonly next: Coming = { ask: 'hit', left: 0, n: null, open: true, whole: false };
+  /** Rows of things on their own way along the floor (cast/big.ts roll): seconds until they are at the player, null = they will not be. */
+  readonly rows = new Set<{ n: Npc; ask: Ask; left(): number | null }>();
+  /**
+   * What hurts next where the player stands now, from the moment it is announced (`cue` only speaks up at the very end).
+   * For somebody with a single button, which has to be the right one by then. `all`: also the blow they are out of already.
+   */
+  coming(all = false): Coming | null {
+    const { body, api } = this.host;
+    const { next } = this;
+    let any = false;
+    const put = (ask: Ask, left: number, n: Npc | null, open = true, whole = false): void => {
+      if (any && left >= next.left) return;
+      any = true;
+      next.whole = whole;
+      next.ask = ask;
+      next.left = Math.max(0, left);
+      next.n = n;
+      next.open = open;
+    };
+    if (this.holder) {
+      put('hit', 0, this.holder);
+      return next;
+    }
+    for (const s of this.shots) {
+      if (s.back || s.met) continue;
+      const dx = s.pos.x - body.pos.x;
+      const dz = s.pos.z - body.pos.y;
+      const d = Math.hypot(dx, dz) || 1e-3;
+      const v = Math.hypot(s.vel.x, s.vel.z) || 1e-3;
+      const by = -(dx * s.vel.x + dz * s.vel.z) / v; // how far it still has to where it is nearest
+      if (by <= 0) continue;
+      if (!s.o.solid) {
+        if (d < 3.6) put('back', d / v, s.from);
+      } else if (by / v < 0.75 && Math.abs(dx * s.vel.z - dz * s.vel.x) / v < 0.75) put('side', by / v, s.from);
+    }
+    for (const s of this.shocks) {
+      if (s.hit || !sameSpace(s.room, body.room)) continue;
+      const d = Math.hypot(body.pos.x - s.x, body.pos.y - s.z);
+      const eta = (d - s.r) / s.speed;
+      if (d < s.max && eta > -0.04 && eta < 0.72) put('jump', eta, s.from);
+    }
+    for (const r of this.rows) {
+      const left = r.left();
+      if (left !== null && left < 1) put(r.ask, left, r.n);
+    }
+    const m = this.under(1.3);
+    if (m) put('side', m.sec - m.t, m.n);
+    for (const n of api.npcs) {
+      const f = n.f;
+      if (!f || !n.standing || !sameSpace(n.room, body.room) || (!all && this.isOut(n))) continue;
+      if (f.mv?.due && (f.state === 'wind' || f.state === 'strike')) {
+        const c = f.mv.due(n, f.state === 'wind' ? f.t - this.windOf(f) : f.t);
+        if (c && c.left < 1) put(c.ask, c.left, n);
+        continue;
+      }
+      if (f.state === 'strike') {
+        if (f.mv?.now) {
+          const a = f.mv.now(n);
+          if (a) put(a, 0, n, true, true);
+          continue;
+        }
+        if (f.landed) continue;
+        const ask = this.askOf(f);
+        if (ask === 'hit' && this.answers(n, f)) put('hit', 0, n);
+        if (ask === 'hit' || ask === 'back' || (ask === 'jump' && !f.mv?.area)) continue;
+        // on its way along a lane, and not past them yet
+        if (this.aimedAt(n, f) && this.dist(n) < 5.5 && (body.pos.x - n.pos.x) * f.dx + (body.pos.y - n.pos.y) * f.dz > -0.2) put(ask, 0, n, true, true);
+        continue;
+      }
+      if (f.state !== 'wind' || (f.mv?.silent && !f.mv.area)) continue;
+      const ask = this.askOf(f);
+      const left = this.windOf(f) - f.t;
+      if (ask === 'hit' && this.dist(n) <= this.farOf(f) + 0.3) put('hit', left, n, left < this.counterWindow);
+      if (ask === 'hit' || ask === 'back') continue;
+      if (ask === 'jump' && !f.mv?.area) {
+        // a wave along the floor has its own moment (above), but right beside them there is no time left by then
+        const eta = left + Math.max(0, this.dist(n) - 0.4) / 5.3;
+        if (eta < 1) put('jump', eta, n);
+        continue;
+      }
+      if (this.aimedAt(n, f)) put(ask, left, n, true, true);
+    }
+    return any ? next : null;
+  }
+
+  /** How near the player has to be to hit back (m). */
+  private farOf(f: Fighter): number {
+    if (f.mv) return f.mv.answer ?? 0;
+    return f.style === 'charge' || (f.style === 'boss' && f.move === 'charge') ? 2.5 : f.style === 'poke' ? 2.7 : f.style === 'boss' ? 2.3 : 2;
+  }
+
+  /** Hitting back at this one works at this very moment, whichever way the player looks. */
+  answers(n: Npc, f = n.f): boolean {
+    if (!f || !sameSpace(n.room, this.host.body.room) || !n.standing || this.askOf(f) !== 'hit' || this.dist(n) > this.farOf(f) + 0.3) return false;
+    if (f.state === 'wind') return this.windOf(f) - f.t < this.counterWindow;
+    const run = f.mv ? f.mv.running : f.style === 'charge' || (f.style === 'boss' && f.move === 'charge');
+    return f.state === 'strike' && !f.landed && (f.t < 0.1 || !!run);
+  }
+
   /** Something thrown at the player is close enough to be kicked back. */
   returnShot(): boolean {
     const { body, api } = this.host;
@@ -997,7 +1125,7 @@ export class Fight {
       s.vel.y += 0.5 + flat * 0.12;
       api.audio.kickHit(0.9);
       api.fx.burst(s.pos.clone(), 0.8, 0.05);
-      api.fx.pop('받아치기', s.pos.clone().add(new THREE.Vector3(0, 0.35, 0)), 'strike', 0.95);
+      api.fx.pop('반격', s.pos.clone().add(new THREE.Vector3(0, 0.35, 0)), 'strike', 0.95);
       api.hitstop(0.07);
       this.host.style('return');
       return true;
@@ -1128,7 +1256,7 @@ export class Fight {
     const f = n.f!;
     const { api, body } = this.host;
     const d = Math.hypot(body.pos.x - n.pos.x, body.pos.y - n.pos.y);
-    if (f.landed || d > reach || (f.spot && !inSpot(f.spot, body.pos.x, body.pos.y, 0.06)) || this.holder || body.safe || !sameSpace(n.room, body.room) || body.y - n.room.floorAt(n.pos.x, n.pos.y) > 1.05) return false;
+    if (f.landed || this.isOut(n) || d > reach || (f.spot && !inSpot(f.spot, body.pos.x, body.pos.y, 0.06)) || this.holder || body.safe || !sameSpace(n.room, body.room) || body.y - n.room.floorAt(n.pos.x, n.pos.y) > 1.05) return false;
     f.landed = true;
     this.holder = n;
     this.holdN = 0;
@@ -1468,7 +1596,9 @@ export class Fight {
     } else if (f.moves && mayHit && !f.token) this.pickOwn(n, f, d);
     else if (f.style === 'boss' && mayHit && !f.token) f.move = this.pickMove(f, d);
     if (f.moves) def = this.def(f);
-    if (f.brain?.(n, dt, d) || f.state !== 'near') return;
+    // (a big one knocked through a door comes back first: from in there they could hit without being hit)
+    if ((same || !f.guard) && f.brain?.(n, dt, d)) return;
+    if (f.state !== 'near') return;
     if (!same) {
       // round to the room the player is in, doorway by doorway
       f.viaT -= dt;
@@ -1549,6 +1679,7 @@ export class Fight {
     const p = n.person;
     f.state = 'wind';
     f.t = 0;
+    f.no += 1;
     f.cool = (def.cool[0] + api.rng() * (def.cool[1] - def.cool[0])) / this.speedK;
     p.attack = def.pose;
     p.windup = 0;

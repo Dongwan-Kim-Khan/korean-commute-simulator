@@ -5,6 +5,8 @@ export class Loop {
   private prevUpdate = 0;
   private prevRender = 0;
   private errors = 0;
+  /** Pictures that come sooner than this (ms) are left out: every other one of a 120 Hz screen. */
+  minMs = 0;
 
   constructor(
     private readonly update: (deltaSeconds: number, elapsedSeconds: number) => void,
@@ -28,6 +30,10 @@ export class Loop {
   private readonly tick = (time: number) => {
     if (!this.running) return;
     const frameMs = time - this.lastTime;
+    if (frameMs < this.minMs && frameMs > 0) {
+      this.frameId = requestAnimationFrame(this.tick);
+      return;
+    }
     const deltaSeconds = Math.max(0, Math.min(frameMs / 1000, 0.05));
     this.lastTime = time;
     // schedule first: one exception in update or render must not stop the game for good

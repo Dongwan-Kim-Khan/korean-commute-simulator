@@ -295,7 +295,7 @@ export class Lift extends Part {
         if (c > LIMIT && (!coming || this.t > 4)) {
           this.set('full');
           this.alarm = 0;
-          this.gives = 13;
+          this.gives = game.touch ? 6.5 : 13;
           if (!this.said) {
             this.said = true;
             game.hint('full', '문 밖으로 {hit}', { dur: 5 });
@@ -425,7 +425,7 @@ export class Lift extends Part {
     }
     // and in the end somebody cannot stand it any more
     if (this.alarm > this.gives) {
-      this.gives = this.alarm + 6;
+      this.gives = this.alarm + (game.touch ? 3.5 : 6);
       let who: Rider | null = null;
       for (const r of this.riders) {
         if (r.state !== 'stay' || r.n.state !== 'stand' || r.n.room !== this.cabin || r.role === 'mine') continue;

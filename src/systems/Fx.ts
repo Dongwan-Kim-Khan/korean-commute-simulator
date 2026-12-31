@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { Tells, type TellOpts } from './Tells';
+import { place } from '../ui/dom';
+import { keyUi } from '../ui/keys';
 
 export type PopStyle = 'hit' | 'snap' | 'gun' | 'glass' | 'strike' | 'good' | 'bad' | 'small';
 /** 0 = lands somewhere, 1 = leaves through a window/door, 2 = hits a passenger. */
@@ -23,9 +25,11 @@ interface Overlay {
   push?: number;
 }
 
-/** Screen box that name tags and bubbles stay inside: under the HUD, above the row of keys, off the edges. */
-export function overlayBox(height: number): { top: number; bottom: number; side: number } {
-  return { top: 90, bottom: height - 70, side: 8 };
+/** Screen box that name tags and bubbles stay inside: under the HUD, above the row of keys (or the thumbs), off the edges. */
+export function overlayBox(width: number, height: number): { top: number; bottom: number; side: number } {
+  if (!keyUi.touch) return { top: 90, bottom: height - 70, side: 8 };
+  const upright = height > width;
+  return { top: upright ? 118 : 74, bottom: height - (upright ? 200 : 40), side: 8 };
 }
 
 /** Most ordinary 'say' bubbles on screen at once; the oldest ends first. */
@@ -538,7 +542,7 @@ export class Fx {
    * eases in and out, and sizes come from creation, so there is no layout read here.
    */
   private placeBubbles(dt: number, width: number, height: number): void {
-    const box = overlayBox(height);
+    const box = overlayBox(width, height);
     const placed = this.placed;
     placed.length = 0;
     // what they say goes above the mark over their head
@@ -569,8 +573,7 @@ export class Fx {
         o.push = o.push === undefined ? want : o.push + (want - o.push) * ease;
         bottom = base - o.push;
         placed.push({ x, w, top: bottom - h, bottom });
-        o.el.style.left = `${x}px`;
-        o.el.style.top = `${bottom + 6}px`;
+        place(o.el, x, bottom + 6);
       }
     }
   }
@@ -611,8 +614,7 @@ export class Fx {
         o.py = y;
         o.shown = !behind;
       } else {
-        o.el.style.left = `${x}px`;
-        o.el.style.top = `${y}px`;
+        place(o.el, x, y);
       }
       const k = o.life / o.maxLife;
       if (o.el.classList.contains('pop')) o.el.style.opacity = String(Math.min(1, k * 3));

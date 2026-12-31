@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { halo, loadBaked, worldTime, type Baked, type SignStyle, type WorldMaterial } from './Baked';
 import { linkRooms, type Room } from './Rooms';
 import { AlleySky, Rain, Steam, type SteamSource } from './AlleyAir';
+import { keyUi } from '../ui/keys';
 
 /**
  * The food alley at night: baked light like the other places, and on top of it the things that make a wet
@@ -230,6 +231,8 @@ export class AlleyWorld {
 
   async load(): Promise<void> {
     if (this.baked) return;
+    // a phone draws the alley once, not twice
+    if (keyUi.touch) this.mirrored = false;
     this.baked = await loadBaked('alley', SIGNS, 2048);
     this.material = this.baked.material;
     for (const id of ['a', 'b', 'c1', 'c2', 'd', 'e', 'f']) {

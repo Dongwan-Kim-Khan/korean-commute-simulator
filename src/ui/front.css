@@ -1,0 +1,169 @@
+/*
+ * The first picture: a bus whose people will not move down inside, the name of the game and one button. All of it is up
+ * before there is any code, and a phone is busy with the world for seconds after that: so what moves here is only moved,
+ * turned and faded, which a browser does without the page. Front.ts adds the kick.
+ */
+@font-face { font-family: 'Toegeun Front'; src: url('./fonts/front.woff2') format('woff2'); font-display: block; }
+:root { --sh: 1vh; --front: 'Toegeun Front', 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+@supports (height: 1dvh) { :root { --sh: 1dvh; } }
+
+#front { display: none; }
+#app.front #front { display: block; position: absolute; inset: 0; overflow: hidden; background: #5b5046; }
+/* the picture in its own shape, large enough for the whole screen: what stands on it stays where it belongs */
+#front .scene {
+  --w: max(100vw, var(--sh) * 56.25);
+  position: absolute;
+  left: calc((100vw - var(--w)) * 0.5);
+  top: calc(var(--sh) * 20 - var(--w) * 0.3556); /* a fifth of what does not fit is cut off at the top */
+  width: var(--w);
+  aspect-ratio: 9 / 16;
+}
+#front :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#front .shut { opacity: 0; animation: front-blink 3.7s 0.9s infinite; }
+@keyframes front-blink { 0%, 1.5% { opacity: 0; } 1.51%, 5% { opacity: 1; } 5.01%, 100% { opacity: 0; } }
+
+/* what they have to say for themselves */
+#front .say {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  margin: 0;
+  padding: 9px 15px 10px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(16px, 4.7vw, 24px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0;
+  --at: translate(-50%, 0);
+  transform-origin: 0 -10px;
+}
+#front .say::after { content: ''; position: absolute; left: var(--mouth, 50%); top: -9px; border: solid transparent; border-width: 0 9px 10px; border-bottom-color: #fff; margin-left: -9px; }
+#front .say:nth-of-type(1) { --x: 28%; --y: 62.6%; --mouth: 30%; }
+#front .say:nth-of-type(2) { --x: 71%; --y: 62.8%; --mouth: 64%; }
+#front.talk .say { animation: front-say 1.3s both; }
+#front.talk .say:nth-of-type(1) { animation-delay: 0.8s; }
+#front.talk .say:nth-of-type(2) { animation-delay: 2s; }
+@keyframes front-say { 0% { opacity: 0; transform: scale(0.3) var(--at); } 9% { opacity: 1; transform: scale(1.12) var(--at); } 15%, 92% { opacity: 1; transform: scale(1) var(--at); } 100% { opacity: 0; transform: scale(0.9) var(--at); } }
+
+/* ---- the name ---- */
+.logo { position: relative; flex: none; width: 100%; aspect-ratio: 1000 / 640; margin: 0; }
+.logo svg { position: absolute; overflow: visible; }
+#app.front .logo .rail { animation: logo-rail 0.3s ease-out both; }
+#app.front .logo .l1 { animation: logo-slam 0.4s 0.08s both; }
+#app.front .logo .jom { animation: logo-jom 0.46s 0.34s both; }
+#app.front .logo .l2 { animation: logo-slam 0.4s 0.66s both; }
+#app.front .logo .hang { animation: hang-in 1.9s 0.66s both, hang 1.5s 2.56s ease-in-out infinite alternate; }
+@keyframes logo-rail { from { opacity: 0; transform: translateY(-160%); } }
+@keyframes logo-slam { 0% { opacity: 0; transform: scale(1.8) translateY(-16%); } 45% { opacity: 1; transform: scale(0.95); } 70% { transform: scale(1.03); } 100% { transform: none; } }
+@keyframes logo-jom { 0% { opacity: 0; transform: scale(3.2) rotate(18deg); } 45% { opacity: 1; transform: scale(0.88) rotate(-5deg); } 70% { transform: scale(1.07) rotate(2deg); } 100% { transform: none; } }
+@keyframes hang-in { 0% { opacity: 0; transform: rotate(-20deg); } 6% { opacity: 1; } 20% { transform: rotate(9deg); } 40% { transform: rotate(-5.5deg); } 60% { transform: rotate(3.6deg); } 80% { transform: rotate(-2.2deg); } 100% { transform: rotate(1.3deg); } }
+@keyframes hang { from { transform: rotate(1.3deg); } to { transform: rotate(-1.3deg); } }
+@keyframes hang-on { from { transform: rotate(1.3deg); } to { transform: rotate(-1.3deg); } }
+/* the kick has landed: everything on that bar feels it */
+#app.front .logo.hit { animation: logo-hit 0.45s; }
+#app.front .logo.hit .hang { animation: hang-hit 1.8s both, hang-on 1.5s 1.8s ease-in-out infinite alternate; }
+@keyframes logo-hit { 0% { transform: none; } 15% { transform: translateY(-3.5%) rotate(-1.4deg) scale(1.03); } 40% { transform: translateY(1.5%) rotate(0.8deg); } 70% { transform: translateY(-0.6%); } 100% { transform: none; } }
+@keyframes hang-hit { 0% { transform: none; } 12% { transform: rotate(9deg); } 32% { transform: rotate(-6deg); } 52% { transform: rotate(4deg); } 74% { transform: rotate(-2.4deg); } 100% { transform: rotate(1.3deg); } }
+
+/* what kind of game it is, on the sign of a bus */
+.tagline {
+  display: none;
+  margin: 0;
+  padding: 0.3em 0.75em 0.34em;
+  border-radius: 7px;
+  background: #140c07;
+  box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px #40230d;
+  color: #ffab33;
+  font-family: var(--front);
+  font-size: clamp(17px, 5.1vw, 26px);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+#title-note { max-width: 420px; margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+#title-note[hidden] { display: none; }
+
+/* ---- the buttons ---- */
+.title-go { display: flex; justify-content: center; align-items: stretch; gap: 14px; width: min(400px, 100%); }
+.title-go button { font-family: var(--front); line-height: 1.05; cursor: pointer; touch-action: manipulation; }
+#btn-start {
+  position: relative;
+  flex: 1;
+  min-height: 70px;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(#ffe57d, #ffd23f 50%, #f8b226);
+  color: var(--ink);
+  font-size: clamp(34px, 9.8vw, 42px);
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 5px var(--ink), 0 8px 0 5px var(--ink), 0 16px 24px 4px rgba(0, 0, 0, 0.35);
+}
+#btn-start b { display: block; font-weight: 400; }
+#btn-start small { display: block; margin-top: 4px; font-size: 0.5em; opacity: 0.75; }
+#btn-start small:empty { display: none; }
+#btn-start:is(:active, .tapped) { transform: translateY(7px); box-shadow: 0 0 0 5px var(--ink), 0 1px 0 5px var(--ink); }
+/* a wave goes out from it: here */
+#btn-start:not(.wait, .tapped)::after { content: ''; position: absolute; inset: -5px; border: 5px solid #ffd23f; border-radius: 24px; opacity: 0; pointer-events: none; animation: start-here 1.7s 1.4s ease-out infinite; }
+@keyframes start-here { 0% { opacity: 0.9; transform: none; } 55%, 100% { opacity: 0; transform: scale(1.1, 1.36); } }
+#btn-start.wait { background: #2b2536; color: #ffd23f; overflow: hidden; }
+#btn-start.wait::before { content: ''; position: absolute; left: 0; bottom: 0; width: 45%; height: 7px; background: #ffd23f; animation: start-wait 1s linear infinite; }
+@keyframes start-wait { from { transform: translateX(-100%); } to { transform: translateX(223%); } }
+#btn-start.dead { display: none; }
+#btn-card { display: none; position: relative; flex: none; padding: 8px 16px; border: 0; border-radius: 20px; background: #2b2536; color: #fff; font-size: clamp(17px, 4.8vw, 20px); word-break: keep-all; box-shadow: 0 0 0 5px var(--ink), 0 8px 0 5px var(--ink), 0 16px 24px 4px rgba(0, 0, 0, 0.35); }
+#btn-card:active { transform: translateY(7px); box-shadow: 0 0 0 5px var(--ink), 0 1px 0 5px var(--ink); }
+.back #app.front #btn-card { display: block; }
+
+/* ---- the first picture: the name over their heads, the button under them ---- */
+#app.front #screen-title {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  padding: max(10px, env(safe-area-inset-top)) 16px calc(max(14px, env(safe-area-inset-bottom)) + 10px);
+  background: linear-gradient(rgba(16, 10, 24, 0.34), transparent 30%, transparent 66%, rgba(16, 10, 24, 0.55));
+}
+#app.front .timecard { display: none; }
+#app.front .title-main { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; width: 100%; height: 100%; }
+#app.front .logo { width: min(100%, 620px, var(--sh) * 66); margin: 0; }
+#app.front .tagline { display: block; margin-top: -4px; animation: tag-in 0.3s 1.02s both; }
+#app.front .title-go { margin-top: auto; animation: go-in 0.36s 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes tag-in { from { opacity: 0; transform: translateY(-60%); } }
+@keyframes go-in { from { opacity: 0; transform: translateY(90%); } }
+
+/* on its side they stand on the right, and the rest is on the left */
+@media (orientation: landscape) {
+  #front .scene {
+    --w: max(100vw, var(--sh) * 177.78);
+    left: calc((100vw - var(--w)) * 0.4);
+    top: calc(var(--sh) * 50 - var(--w) * 0.28125);
+    aspect-ratio: 16 / 9;
+  }
+  #front .say { font-size: clamp(14px, 1.75vw, 26px); --at: translate(-50%, calc(-100% - 10px)); transform-origin: 0 0; }
+  #front .say::after { top: auto; bottom: -9px; border-width: 10px 9px 0; border-color: #fff transparent transparent; }
+  #front .say:nth-of-type(1) { --x: 51%; --y: 40%; --mouth: 50%; }
+  #front .say:nth-of-type(2) { --x: 80%; --y: 42%; --mouth: 66%; }
+  #app.front #screen-title {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 12px max(2.6vw, env(safe-area-inset-right)) 16px max(2.6vw, env(safe-area-inset-left));
+    background: linear-gradient(90deg, rgba(16, 10, 24, 0.5), rgba(16, 10, 24, 0.24) 38%, transparent 56%);
+  }
+  #app.front .title-main { justify-content: center; width: min(42vw, (var(--sh) * 100 - 190px) * 1.5625); height: auto; }
+  #app.front .logo { width: 100%; }
+  #app.front .tagline { font-size: clamp(15px, 1.9vw, 28px); }
+  #app.front .title-go { width: min(400px, 92%); margin-top: clamp(16px, var(--sh) * 5, 44px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .title-go { gap: 10px; }
+  #btn-start { min-height: 52px; padding: 7px 10px 8px; border-radius: 16px; font-size: 26px; }
+  #btn-start small { margin-top: 1px; }
+  #btn-card { padding: 6px 12px; border-radius: 16px; font-size: 16px; }
+  #app.front .title-main { width: min(42vw, (var(--sh) * 100 - 142px) * 1.5625); }
+  #app.front .title-go { margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app.front .logo :is(.rail, .l1, .l2, .jom, .hang), #front .shut, #btn-start::after { animation: none !important; }
+}

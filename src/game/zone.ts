@@ -9,19 +9,19 @@ import type { Trick } from './Attacks';
 import type { DayId, Mods, RunStats, StatKey, UpgradeId } from './Campaign';
 import type { PropKind } from '../entities/Props';
 import type { Cine } from './Cine';
-import type { Blow, Fight } from './Fight';
+import type { Ask, Blow, Fight } from './Fight';
 import type { Feel } from '../systems/Feel';
 import type { Fx } from '../systems/Fx';
 import type { Room, Seat } from '../world/Rooms';
 
 /**
  * A day is a Zone (monday, office, alley, hill, train): it owns its geometry, its people and its villain behaviour; the
- * Game owns the player, the verbs (치기 · 던지기 · 부장님 총), flight physics, gauges, camera and HUD, and hands
+ * Game owns the player, the verbs (공격 · 던지기 · 부장님 총), flight physics, gauges, camera and HUD, and hands
  * the zones a GameApi. Zones never import Game. World y = up.
  */
 
 export type ZoneId = 'monday' | 'office' | 'alley' | 'hill' | 'train' | 'store';
-/** Something the player is looking at and can reach: 치기 presses it, or takes it. */
+/** Something the player is looking at and can reach: 공격 presses it, or takes it. */
 export interface Button {
   at: THREE.Vector3;
   /** {hit} and the like become keys. */
@@ -131,6 +131,8 @@ export interface GameApi {
   readonly day: DayId;
   /** Overtime: the same day, harder. */
   readonly late: boolean;
+  /** Played with the fingers: whoever aims, aims roughly. */
+  readonly touch: boolean;
   readonly stats: RunStats;
   readonly fight: Fight;
   /** The moments in which the camera is not the player's eyes. */
@@ -219,6 +221,8 @@ export interface Way {
   left: number;
   /** Once it shows it goes away after this many metres. */
   keep: number;
+  /** There is something to press, this high up (m): it has to be looked at. */
+  look?: number;
 }
 
 /** Name of the group on the stage that holds a whole world: the ones not played today are left alone (Game.away). */
@@ -251,9 +255,15 @@ export interface Zone {
   drive?(game: GameApi, dt: number, d: Drive): void;
   /** The keys at the bottom while they mean something else here: [key, word] (the same array every time, null = the usual ones). */
   keys?(game: GameApi): readonly (readonly [string, string])[] | null;
-  /** 치기 while being carried. True = dealt with. */
+  /** 공격 while being carried. True = dealt with. */
   onHit?(game: GameApi): boolean;
+  /** Somebody (or something) is near enough for that. Without it a tap while being carried is a jump. */
+  beside?(game: GameApi): boolean;
+  /** What the place itself asks for right now, for the one button of a touch screen (a strap, a crate, a chain). */
+  asks?(game: GameApi): Ask | null;
   button?(game: GameApi): Button | null;
+  /** A finger came down on the picture along `ray`: the thing it meant, if there is something to take there. */
+  pick?(game: GameApi, ray: THREE.Ray): THREE.Vector3 | null;
   press?(game: GameApi, at: THREE.Vector3): void;
   /** Shadows of things that are not people. */
   shadows?(game: GameApi, put: ShadowPut): void;

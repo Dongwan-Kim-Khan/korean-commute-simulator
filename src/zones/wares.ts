@@ -3,13 +3,32 @@ import * as THREE from 'three';
 const TO = new THREE.Vector3();
 const LOOK = new THREE.Vector3();
 
+/** So far off the middle of the view (rad) still counts as looked at: with a mouse, and with thumbs, where whatever is nearest to it will do. */
+const SLACK = 0.05;
+export const SLACK_GLASS = 0.42;
+
 /** How far something `wide` metres across (from its middle) is off the middle of the view (rad, below 0 = on it); Infinity = not looked at, or out of reach. */
-export function aimed(camera: THREE.Camera, x: number, y: number, z: number, wide: number, reach: number): number {
+export function aimed(camera: THREE.Camera, x: number, y: number, z: number, wide: number, reach: number, slack = SLACK): number {
   TO.set(x, y, z).sub(camera.position);
   const l = TO.length();
   if (l > reach) return Infinity;
   const a = Math.acos(Math.min(1, TO.dot(camera.getWorldDirection(LOOK)) / l)) - Math.atan(wide / l);
-  return a > 0.05 ? Infinity : a;
+  return a > slack ? Infinity : a;
+}
+
+/** Which of these a finger meant that came down along `ray`, if any (and nothing further off than `reach` metres). */
+export function touched(ray: THREE.Ray, spots: Iterable<THREE.Vector3>, reach: number): THREE.Vector3 | null {
+  let best: THREE.Vector3 | null = null;
+  let least = 0.13; // rad
+  for (const p of spots) {
+    const l = TO.copy(p).sub(ray.origin).length();
+    if (l > reach) continue;
+    const a = Math.acos(Math.min(1, TO.dot(ray.direction) / l));
+    if (a >= least) continue;
+    least = a;
+    best = p;
+  }
+  return best;
 }
 
 /** On its way from one place to another, turning. */

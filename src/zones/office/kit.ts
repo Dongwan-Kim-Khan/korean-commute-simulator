@@ -36,6 +36,10 @@ export abstract class Part {
   hit(): boolean {
     return false;
   }
+  /** Being carried: there is something to kick (see Zone.beside). */
+  beside(): boolean {
+    return true;
+  }
   shadows(_put: ShadowPut): void {}
   /** The music, where a part has some of its own. */
   music(): MusicTrack | null {

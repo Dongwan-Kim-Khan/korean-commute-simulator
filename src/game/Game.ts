@@ -14,8 +14,10 @@ import { Feel } from '../systems/Feel';
 import { Fx, overlayBox, type AimKind } from '../systems/Fx';
 import { keepOnly } from '../world/Baked';
 import { Guide } from './Guide';
+import { after, Neck, wrap, type Stance } from './Neck';
+import { Thumb, type Task, type Verb } from './Thumb';
 import { createSeededRandom } from '../utils/random';
-import { makeRoom, moveWalker, openingAt, pushOutBox, sameSpace, wallCrossed, wallNormal, type Box2, type Opening, type Room, type Seat, type Stuff, type WallSide, type WindowPane } from '../world/Rooms';
+import { makeRoom, moveWalker, openingAt, pushOutBox, sameSpace, standTop, wallCrossed, wallNormal, type Box2, type Opening, type Room, type Seat, type Stuff, type WallSide, type WindowPane } from '../world/Rooms';
 import { TrainZone } from '../zones/TrainZone';
 import { AlleyZone } from '../zones/AlleyZone';
 import { HillZone } from '../zones/HillZone';
@@ -23,8 +25,11 @@ import { OfficeZone } from '../zones/OfficeZone';
 import { MondayZone } from '../zones/MondayZone';
 import { StoreZone } from '../zones/StoreZone';
 import { WORLD, type BubbleKind, type Button, type Environment, type GameApi, type SpawnOpts, type Zone } from './zone';
+import { Front } from '../ui/Front';
 import { HpBars } from '../ui/HpBars';
-import { words } from '../ui/keys';
+import { hide, place, tellUp } from '../ui/dom';
+import { ON_GLASS } from '../ui/glass';
+import { keyUi, words } from '../ui/keys';
 import { rehearse } from '../ui/rehearse';
 import { ATTACKS, FIND, ROW, TRICKS, TRICK_ORDER, type Attack, type Trick } from './Attacks';
 import { RIGHT_HAND, ViewModel, type LegKind, type Worn } from './ViewModel';
@@ -41,7 +46,7 @@ import { Cine } from './Cine';
 import { back, fall, glory } from './cuts';
 import { forget } from './duel';
 import { forceFinish, type FinishId } from './finish';
-import { Fight, type ArmOpts, type Ask, type Blow, type BlowKind, type BlowResult, type FightStyle } from './Fight';
+import { Fight, type ArmOpts, type Ask, type Blow, type BlowKind, type BlowResult, type Coming, type FightStyle } from './Fight';
 
 type Phase = 'title' | 'play' | 'won' | 'lost';
 
@@ -104,7 +109,7 @@ const KNOCK_FALL = 0.5;
 const KNOCK_LIE = 0.95;
 const KNOCK_RISE = 0.6;
 const KNOCK_EYE = 0.36;
-/** 치기 held down: from here on the bag comes up; let go before BAG_MIN and nothing comes of it, BAG_FULL has it all. */
+/** 공격 held down: from here on the bag comes up; let go before BAG_MIN and nothing comes of it, BAG_FULL has it all. */
 const BAG_UP = 0.2;
 const BAG_MIN = 0.34;
 const BAG_FULL = 0.85;
@@ -117,10 +122,19 @@ const TAP: Partial<Record<BlowKind, string>> = { punch: '팍', hook: '훅', knee
 const ORIGIN = new THREE.Vector2();
 const FOE_ROOM = 0.88; // m between the player and somebody who is after them
 const NICK = 0.36; // s before a blow lands: a step aside this late is one by a hair
-const CLEAN_PRESS = 0.3; // s without a press before it: only then can it be a 받아치기
+const NICK_GLASS = 0.5; // the same for a thumb, which cannot help being later
+const CLEAN_PRESS = 0.3; // s without a press before it: only then can it be a 반격
 const COMBO_GAP = 0.85; // s without a kick: the next one is the first again
 const STREAK_GAP = 3; // s without a hit: the count of hits in a row starts over
 const LUNGE = 1.95; // m: a fighter this near is stepped up to by the kick itself
+const LEAP = 4.6; // m: and up to here a thumb throws the whole body at them
+const HOP = 0.62; // s before something along the floor arrives: from here on a jump goes over it
+const STRAP = 1.6; // m to a strap or a bar that a thumb reaches
+const SWUNG = 150; // px of a mouse: whoever has turned the view so far knows that a finger can
+const LAST = 66; // of 100 hurt: from here on the gun goes off by itself when there are too many of them
+const NOWHERE_TO = new THREE.Vector2();
+/** Fingers and nothing else (index.html has looked). */
+const PHONE = !!(window as { __PHONE__?: boolean }).__PHONE__;
 const SHOW_GAP = 150; // s between two looks from outside at people without a name
 /** Blows worth such a look, when somebody is the last one to go over. */
 const SHOWY: ReadonlySet<BlowKind> = new Set<BlowKind>(['both', 'fly', 'counter', 'spin', 'bag', 'push', 'mule', 'knee', 'axe', 'head', 'stomp', 'thrown', 'wall', 'vehicle']);
@@ -228,7 +242,7 @@ export class Game {
   private warming = false;
   /** The start was tapped before the day could start: it goes ahead as soon as it can. */
   private startQueued = false;
-  /** The world of the day did not come: the next tap on the reader asks for it again. */
+  /** The world of the day did not come: the next tap on the button asks for it again. */
   private failed = false;
   /** Adaptive resolution (fraction of the capped device pixel ratio) and the lite tier, both from measured frame times. */
   private readonly quality = createQuality(this.params);
@@ -267,7 +281,7 @@ export class Game {
   private comboStep = -1;
   private comboT = 9;
   private kickCool = 0;
-  /** 치기 pressed a little early: it is done the moment the last one is over. */
+  /** 공격 pressed a little early: it is done the moment the last one is over. */
   private kickBuf = 0;
   private kickNow: Attack = ATTACKS.front;
   /** Seconds the button has been down since the bag began to come up; -1 = it is not. */
@@ -289,6 +303,8 @@ export class Game {
   private hurtT = 0;
   /** Who took how much, for the tests. */
   private readonly blows: Record<string, number> = {};
+  /** The same the other way round (tests): kind/state they were in → how often, and how much it took off. */
+  private readonly dealt: Record<string, number[]> = {};
   private hurtSafe = 0;
   /** Seconds since the last blow taken (핫팩 warms up again after a while). */
   private calmT = 0;
@@ -393,10 +409,10 @@ export class Game {
   /** Game feel (see systems/Feel.ts): shake, FOV punch, squash-and-stretch. */
   private readonly feel = new Feel();
   private kickWind = 0;
-  /** 치기 picked something up: seconds until it is thrown by itself (-1 = nothing pending). */
+  /** 공격 picked something up: seconds until it is thrown by itself (-1 = nothing pending). */
   private autoThrow = -1;
   private sitWait = 0;
-  /** Seconds since the last 치기 (nobody is sat down while they are still watching their throw land). */
+  /** Seconds since the last 공격 (nobody is sat down while they are still watching their throw land). */
   private sinceHit = 9;
   /** Tests switch the automatic sitting off while they walk the lessons one by one. */
   private autoSitOn = true;
@@ -448,24 +464,26 @@ export class Game {
   private readonly v3 = new THREE.Vector3();
   private readonly v3b = new THREE.Vector3();
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly front: Front) {
     this.renderer = createRenderer(canvas);
     this.watchViewport();
     for (const id of [
       'fx-layer', 'streak', 'style', 'found', 'hurt', 'clock', 'rage-fill', 'sleep-fill',
       'objective', 'force-count', 'ammo', 'target-tag', 'target-name', 'prompt',
       'screen-title', 'screen-result', 'fps', 'vignette', 'lid-top', 'lid-bottom',
-      'btn-start', 'btn-retry', 'btn-next', 'btn-other', 'awaken', 'screen-pause', 'btn-quit', 'btn-sound', 'ware', 'curtain', 'boss', 'boss-name', 'boss-fill', 'banner', 'hint', 'key-own', 'goals', 'pause-goals', 'cue', 'charge', 'boss-state',
+      'thumbs', 'stick', 'knob', 'btn-act', 'btn-jump', 'btn-start', 'btn-card', 'btn-retry', 'btn-next', 'btn-other', 'awaken', 'screen-pause', 'btn-quit', 'btn-sound', 'ware', 'curtain', 'boss', 'boss-name', 'boss-fill', 'banner', 'hint', 'key-own', 'goals', 'pause-goals', 'cue', 'charge', 'boss-state',
     ]) {
       const node = document.getElementById(id);
       if (!node) throw new Error(`Missing #${id}`);
       this.el[id] = node;
     }
+    for (const id of ['screen-title', 'screen-pause', 'screen-result', 'boss', 'banner', 'key-own']) tellUp(id.replace('screen-', ''), this.el[id]);
     this.fx = new Fx(this.el['fx-layer']);
     this.guide = new Guide(this.el['fx-layer']);
     this.hpBars = new HpBars(this.el['fx-layer']);
     this.fx.floorAt = (x, z) => (this.pRoom ? this.pRoom.floorAt(x, z) : 0);
-    this.input = new Input(canvas, (on, byPlayer) => {
+    this.thumb = new Thumb(this.el['btn-act']);
+    this.input = new Input(canvas, { stick: this.el['stick'], knob: this.el['knob'], act: this.el['btn-act'], jump: this.el['btn-jump'] }, () => this.setTouch(true), (on, byPlayer) => {
       document.getElementById('app')?.classList.toggle('locked', on);
       // ESC, or off to another window: the run waits
       if (byPlayer && this.phase === 'play') this.halt(true);
@@ -485,9 +503,15 @@ export class Game {
       },
       scene: () => this.snapshot(),
     });
+    this.el['btn-start'].onclick = null; // (index.html took the presses until now)
     this.listen(this.el['btn-start'], 'click', () => {
       if (this.failed) this.tryAgain();
       else this.startRun();
+    });
+    this.listen(this.el['btn-card'], 'click', () => {
+      this.menuSound('tap');
+      this.front.off();
+      this.setTitleCopy();
     });
     this.listen(this.el['btn-retry'], 'click', () => {
       this.payOff();
@@ -496,6 +520,14 @@ export class Game {
     });
     this.listen(this.el['btn-next'], 'click', () => this.goNext());
     this.listen(this.el['btn-other'], 'click', () => this.backToTitle());
+    // a phone has no ESC: there the clock stops the game
+    this.listen(this.el['clock'], 'click', () => {
+      if (this.touch && this.phase === 'play') this.halt(true);
+    });
+    // a laptop with a screen that can be touched: back to the keys with the first of them
+    this.listen(window, 'keydown', () => {
+      if (!PHONE) this.setTouch(false);
+    });
     // leaving the page stops the game
     this.listen(document, 'visibilitychange', () => {
       if (document.hidden && this.phase === 'play') this.halt(true);
@@ -546,7 +578,11 @@ export class Game {
     });
     this.cine = new Cine({
       api: this.api,
-      presses: () => ({ hit: this.input.consume('hit'), jump: this.input.consume('jump'), dash: this.input.consume('dash') }),
+      presses: () => {
+        // (one button is whatever is asked for)
+        const tap = this.input.consume('tap');
+        return { hit: this.input.consume('hit') || tap, jump: this.input.consume('jump') || tap, dash: this.input.consume('dash') };
+      },
       eye: () => {
         const p = this.camera.position.clone();
         return { p, l: this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2).add(p), fov: this.camera.fov };
@@ -588,6 +624,7 @@ export class Game {
     const fpsParam = this.params.get('fps');
     this.el['fps'].hidden = fpsParam === '0' || !(import.meta.env.DEV || fpsParam !== null);
     resizeRenderer(this.renderer, this.camera, this.cssW, this.cssH, this.pixelRatioCap());
+    if (PHONE || this.params.has('touch')) this.setTouch(true);
     this.installTestHooks();
     this.publishDiagnostics();
   }
@@ -597,13 +634,14 @@ export class Game {
     this.mark('code');
     const day = this.params.get('day') as DayId | null;
     void this.pickDay(day && DAYS[day] ? day : this.camp.next());
+    if (window.__PRESSED__) this.startRun(); // somebody was faster than the code
     // while the world is on its way: the hands and the effects can be linked
     void breathe()
       .then(() => this.prewarm())
       .then(() => this.mark('common shaders'));
   }
 
-  /** The first picture, and from here on the reader takes the card. */
+  /** The first picture of the world, and from here on the button starts the day at once. */
   private open(): void {
     this.loop.start();
     requestAnimationFrame(() =>
@@ -614,7 +652,7 @@ export class Game {
         this.setTitleCopy();
         const app = document.getElementById('app')!;
         app.classList.add('open');
-        // the reader is looked at for a moment: time to draw the words and signs of the whole day once
+        // the title is looked at for a moment: time to draw the words and signs of the whole day once
         rehearse(app);
         // the store is small: here before anybody goes there
         window.setTimeout(() => {
@@ -958,8 +996,13 @@ export class Game {
   }
 
   private setTitleCopy(): void {
-    const screen = this.el['btn-start'].querySelector('.reader-screen');
-    if (screen) screen.textContent = this.failed ? '눌러서 다시 받기' : this.startQueued ? '불러오는 중' : '사원증을 대 주세요';
+    const b = this.el['btn-start'];
+    // on the first picture whoever has been here before goes on with their week; on the time card it is picked
+    const on = this.front.up && document.documentElement.classList.contains('back') && !this.failed && !this.startQueued;
+    const { id, day, place } = DAYS[this.menu.day];
+    setText(b.querySelector('b')!, this.failed ? '다시 받기' : this.startQueued ? '불러오는 중' : on ? '이어하기' : '게임 시작');
+    setText(b.querySelector('small')!, !on ? '' : id === 'inf' ? place : `${day}요일`);
+    b.classList.toggle('wait', this.startQueued);
   }
 
   private menuSound(name: 'tap' | 'no' | 'ping' | 'send' | 'stamp' | 'coin'): void {
@@ -1044,7 +1087,7 @@ export class Game {
     if (!this.ready) this.open();
   }
 
-  /** No connection: the reader says so, and a tap on it asks again. */
+  /** No connection: the button says so, and a tap on it asks again. */
   private noWorld(): void {
     this.failed = true;
     this.startQueued = false;
@@ -1052,6 +1095,7 @@ export class Game {
     this.menu.hangUp();
     this.el['btn-start'].classList.remove('tapped');
     this.el['screen-title'].hidden = false;
+    this.front.again();
     this.setTitleCopy();
   }
 
@@ -1182,6 +1226,11 @@ export class Game {
 
   /** A lesson, at the moment it is needed: once per save unless `again`. {jump} {hit} {run} {gun} turn into keys or buttons. */
   private showHint(key: string, text: string, opts: { dur?: number; again?: boolean } = {}): void {
+    if (this.touch && key in ON_GLASS) {
+      const own = ON_GLASS[key];
+      if (own === null) return;
+      text = own;
+    }
     if (!opts.again && !this.camp.once('hints', key)) return;
     const h = this.el['hint'];
     // said again while it still stands there: the keys go on with what they are showing
@@ -1225,6 +1274,8 @@ export class Game {
     const { guide, body } = this;
     if (this.phase !== 'play' || this.pSeat || body.move === 'ride' || this.knockT >= 0) {
       guide.reset();
+      this.wayTo = null;
+      this.eyeOn = null;
       return;
     }
     const { way } = guide;
@@ -1241,7 +1292,17 @@ export class Game {
     way.id = 0;
     way.left = -1;
     way.keep = 6;
+    way.look = undefined;
     let patience = this.zone.guide?.(this.api, way) ?? 0;
+    const off = patience > 0 ? Math.hypot(way.at.x - this.pPos.x, way.at.z - this.pPos.y) : Infinity;
+    // something to press there: for a while thumbs get it into the picture by themselves, and then it is their own business
+    this.eyeOn = null;
+    if (way.look === undefined || off > 4) this.eyeT = 0;
+    else if (off < 2.6 && !this.button) {
+      this.eyeT += dt;
+      if (this.eyeT < 5) this.eyeOn = this.eyeAt.set(way.at.x, way.look, way.at.z);
+    }
+    this.wayTo = off > 0.9 && off < Infinity && this.eyeT < 5 ? this.wayAt.set(way.at.x, way.at.z) : null;
     if (patience <= 0 && who && near > 5) {
       way.at.copy(this.headPos(who));
       way.at.y += 0.45;
@@ -1379,8 +1440,8 @@ export class Game {
       this.begin();
       return;
     }
-    const reader = this.el['btn-start'];
-    if (this.phase !== 'title' || this.menu.busy || reader.classList.contains('tapped')) return;
+    const b = this.el['btn-start'];
+    if (this.phase !== 'title' || this.menu.busy || b.classList.contains('tapped')) return;
     // the phone buzzes the first time a day is played, and can be read while the rest of the day is still coming
     const day = this.menu.day;
     const chats = DAYS[day].intro;
@@ -1390,20 +1451,25 @@ export class Game {
       this.setTitleCopy();
       return;
     }
-    // 삑 — the card, then off home
-    this.audio.card();
-    reader.classList.add('tapped');
-    const screen = reader.querySelector('.reader-screen');
-    if (screen) screen.textContent = '퇴근 처리되었습니다';
-    this.titleHideTimer = window.setTimeout(
-      () => {
-        this.el['screen-title'].hidden = true;
-        reader.classList.remove('tapped');
-        this.setTitleCopy();
-        if (tell) this.menu.story(chats, '출발', () => this.begin(), () => this.canStart());
-      },
-      tell ? 500 : 450,
-    );
+    b.classList.add('tapped');
+    const go = (): void => {
+      this.el['screen-title'].hidden = true;
+      b.classList.remove('tapped');
+      this.setTitleCopy();
+      if (tell) this.menu.story(chats, '출발', () => this.begin(), () => this.canStart());
+      else this.front.off();
+    };
+    // the way is cleared, then off home
+    if (this.front.up && !this.params.has('nostory')) {
+      this.audio.swish();
+      this.front.go(() => {
+        this.audio.kickHit(1.3);
+        this.audio.strike();
+      }, go);
+    } else {
+      this.audio.card();
+      this.titleHideTimer = window.setTimeout(go, tell ? 500 : 450);
+    }
     if (!tell) this.begin(false);
   }
 
@@ -1412,7 +1478,10 @@ export class Game {
     if (this.phase !== 'title') return;
     this.quality.hold(3000);
     this.phase = 'play';
-    if (hideTitle) this.el['screen-title'].hidden = true;
+    if (hideTitle) {
+      this.el['screen-title'].hidden = true;
+      this.front.off();
+    }
     this.el['screen-result'].hidden = true;
     // a mouse looks around by itself from here on (?lock=0: only while dragging)
     if (this.params.get('lock') !== '0') this.input.captureMouse(true);
@@ -1459,7 +1528,7 @@ export class Game {
     }
 
     // Space / Enter also retry from the result card, but only once it has been up a moment: the
-    // 치기 presses that ended the run must not skip the receipt
+    // 공격 presses that ended the run must not skip the receipt
     const card = (this.phase === 'won' || this.phase === 'lost') && !this.el['screen-result'].hidden && performance.now() - this.resultAt > 700;
     if (this.input.consume('start')) {
       if (this.menu.busy) this.menu.press();
@@ -1500,9 +1569,11 @@ export class Game {
       z.animate?.(this.api, dt);
     }
 
+    this.input.tick(realDt);
     if (cine.on) this.syncPlayer();
     else if (this.phase === 'play') {
       this.playTime += dt;
+      if (this.touch) this.updateThumb(realDt, dt);
       this.updatePlayer(dt);
       this.updateTargets();
       this.updateActions(dt);
@@ -1698,6 +1769,8 @@ export class Game {
 
   private render(): void {
     if (this.warming && this.phase === 'title') return; // half of it is not linked yet: the last picture stays
+    // behind the first picture nobody sees it: once, to have it, and again when somebody is about to go
+    if (this.front.up && this.phase === 'title' && this.ready && !this.el['screen-title'].hidden && !this.el['btn-start'].classList.contains('tapped')) return;
     // several passes per frame (world, bloom, hands): count them all
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();
@@ -1709,6 +1782,8 @@ export class Game {
   /** The camera leaves the player's eyes, or comes back to them. */
   private onAir(on: boolean): void {
     document.getElementById('app')?.classList.toggle('cine', on);
+    // (a thumb on the stick stays there all through it)
+    this.input.fingers.whole = on;
     this.fx.film = on;
     const b = this.body;
     const p = this.player;
@@ -1866,7 +1941,7 @@ export class Game {
     } else this.knockSafe = Math.max(0, this.knockSafe - dt);
     const down = this.knockT >= 0;
     const caught = this.fight.holder !== null;
-    const move = this.input.readMove(this.v2);
+    const move = this.readSteps(this.v2);
     if (this.phase !== 'play' || down) move.set(0, 0);
     if (caught) move.multiplyScalar(0.25);
     const fx = Math.sin(this.camYaw);
@@ -1884,7 +1959,7 @@ export class Game {
     const jump = this.input.consume('jump');
     const dash = this.input.consume('dash');
     if (free && b.move !== 'ride') {
-      if (dash && this.sidestep(move, wx, wz)) {
+      if (dash && this.sidestep(this.touch ? NOWHERE_TO : move, wx, wz)) {
         /* out of the way */
       } else if (jump) {
         const step = b.move === 'air' && b.t > 0.1 && !this.held && !this.axing ? this.stepUp(fx, fz) : null;
@@ -1978,6 +2053,7 @@ export class Game {
     if (onFeet) this.player.walkPhase += dt * sp * (4.2 - 1.35 * this.player.run); // longer strides when running
     // steps are for ground that goes by, not for legs that push against a door
     const went = this.pRoom === before && dt > 1e-4 ? Math.hypot(this.pPos.x - fromX, this.pPos.y - fromZ) / dt : sp;
+    this.wentNow = went;
     if (onFeet) this.audio.walk(dt, Math.min(sp, went), this.surfaceAt());
     this.syncPlayer();
   }
@@ -1993,7 +2069,7 @@ export class Game {
     let x = wx;
     let z = wz;
     if (move.lengthSq() < 0.1) {
-      const out = fight.wayOut();
+      const out = fight.wayOut() ?? (this.touch ? this.clearOf() : null);
       if (!out) return false;
       x = out.x;
       z = out.y;
@@ -2004,7 +2080,7 @@ export class Game {
     this.feel.punchFov(2);
     const right = -Math.cos(this.camYaw) * x + Math.sin(this.camYaw) * z;
     this.camRoll = right * 0.06;
-    if (t && t.left < NICK) {
+    if (t && t.left < (this.touch ? NICK_GLASS : NICK)) {
       fight.slipped(t.n);
       this.slowmo = Math.max(this.slowmo, 0.62);
       this.hurtSafe = Math.max(this.hurtSafe, 0.45);
@@ -2211,6 +2287,8 @@ export class Game {
    * hitting back counts; once it has worked nobody needs it again.
    */
   private teach(realDt: number): void {
+    // (one button has its own way: Thumb)
+    if (this.touch) return;
     const L = this.lesson;
     if (L.t > 0) L.t -= realDt;
     if (L.n >= 3 || this.late || this.phase !== 'play' || this.stats.counters + this.camp.data.totals.counters > 0) return;
@@ -2281,7 +2359,7 @@ export class Game {
   /** Those with a name who have been seen reeling from an answer: once each. */
   private readonly reeled = new WeakSet<Npc>();
 
-  /** 받아치기: hit back in the last moment before the blow. */
+  /** 반격: hit back in the last moment before the blow. */
   private counter(n: Npc): void {
     if (this.mod.wave > 0) this.brolly(n);
     this.stats.counters += 1;
@@ -2298,7 +2376,7 @@ export class Game {
     const dx = n.pos.x - this.pPos.x;
     const dz = n.pos.y - this.pPos.y;
     const l = Math.hypot(dx, dz) || 1;
-    this.fx.pop('받아치기', this.headPos(n).add(this.v3b.set(0, 0.35, 0)), 'strike', 1.25);
+    this.fx.pop('반격', this.headPos(n).add(this.v3b.set(0, 0.35, 0)), 'strike', 1.25);
     this.strike(n, { kind: 'counter', dx: dx / l, dz: dz / l, dmg: 4 }, 1.2);
     this.hitstop = Math.max(this.hitstop, 0.13);
     this.slowmo = Math.max(this.slowmo, 0.5);
@@ -2340,7 +2418,16 @@ export class Game {
     n.struckAt = this.time;
     if (n.kind === 'phone' && n.hasPhone) this.dropPhone(n);
     if (n.kind === 'backpack' && n.hasBackpack) this.dropBackpack(n);
+    // hammering away at somebody with a name, whatever the button says: not much behind it
+    if (this.touch && this.thumb.blind >= 3 && n.f && (n.f.guard || n.f.style === 'boss')) b = { ...b, dmg: b.dmg * 0.5 };
+    const before = n.f ? [n.f.hp, n.f.state] : null;
     const res = n.f ? this.fight.damage(n, power > 1 ? { ...b, dmg: b.dmg * power } : b) : 'ko';
+    if (TESTING && before && n.f) {
+      const k = `${b.kind}/${before[1]}${res === 'block' ? '/x' : ''}`;
+      const d = (this.dealt[k] ??= [0, 0]);
+      d[0] += 1;
+      d[1] = +(d[1] + (before[0] as number) - n.f.hp).toFixed(1);
+    }
     if (res === 'block') {
       this.audio.puff();
       const boss = n.f?.style === 'boss' || n.f?.guard;
@@ -2521,6 +2608,7 @@ export class Game {
       return true;
     }
     if (this.body.safe || this.hurtSafe > 0 || this.knockT >= 0 || this.knockSafe > 0) return false;
+    if (from && this.fight.isOut(from)) return false;
     if (this.mod.lid > 0 && this.lidT <= 0) {
       this.lidT = LID[Math.min(LID.length, this.mod.lid) - 1];
       this.hurtSafe = 0.5;
@@ -2657,6 +2745,427 @@ export class Game {
     this.zone.onRoom?.(this.api, from, to);
   }
 
+  // ---------------------------------------------------------------- one button (a touch screen)
+
+  /** Fingers play: one button for everything (and a little one to jump), the head turns by itself, and a picture that is kind to a battery. */
+  private touch = false;
+  private readonly thumb: Thumb;
+  private readonly neck = new Neck();
+  /** The eyes come after the body when 공격 turns it round at once (rad, runs out). */
+  private yawLag = 0;
+  private readonly task: Task = { verb: 'hit', word: '공격', now: false, mash: false, soon: false, near: 0, free: false };
+  /** What the task is an answer to, and what is written in the middle of the picture about it. */
+  private danger: Coming | null = null;
+  private askNow: Ask | null = null;
+  /** Where to go next. */
+  private wayTo: THREE.Vector2 | null = null;
+  private readonly wayAt = new THREE.Vector2();
+  private eyeOn: THREE.Vector3 | null = null;
+  private readonly eyeAt = new THREE.Vector3();
+  private eyeT = 0;
+  /** Seconds the stick has been pushing against something, and how fast the feet really went. */
+  private stuckT = 0;
+  private wentNow = 0;
+  /** Seconds until the gun may go off by itself again. */
+  private gunRest = 0;
+  private leapt = false;
+  /** Seconds the stick has been in use at all. */
+  private walked = 0;
+  /** How far a finger has turned the view so far (px of a mouse), and whether and for how long it has been shown that it can. */
+  private swung = 0;
+  private sways = false;
+  private swayed = 0;
+
+  private setTouch(on: boolean): void {
+    if (on === this.touch) return;
+    this.touch = on;
+    keyUi.touch = on;
+    document.documentElement.classList.toggle('touch', on);
+    this.input.glass = on;
+    if (on) this.input.captureMouse(false);
+    this.fight.glass = on;
+    this.loop.minMs = on ? 10.5 : 0; // 120 Hz → 60, 90 Hz stays
+    this.quality.sixty = on;
+    this.thumb.reset();
+    this.neck.reset();
+    this.askNow = null;
+  }
+
+  private stance(): Stance {
+    return { yaw: this.camYaw, pos: this.pPos, room: this.pRoom, stick: this.input.readMove(this.v2), npcs: this.npcs, shots: this.fight.shots, way: this.wayTo, look: this.button !== null, shelf: !!this.button?.ware };
+  }
+
+  /** Where the stick sends the feet: what of it steers (Neck) is a bend forward, not a step sideways. */
+  private readSteps(out: THREE.Vector2): THREE.Vector2 {
+    this.input.readMove(out);
+    const k = this.touch ? this.neck.steer : 0;
+    if (k > 0) out.set(out.x * (1 - 0.8 * k), out.y > -0.3 ? Math.max(out.y, 0.4 * k) : out.y);
+    return out;
+  }
+
+  /** Somebody who is after the player stands this near. */
+  private foeBy(reach: number): boolean {
+    return this.npcs.some((n) => after(n, this.pRoom) && n.pos.distanceTo(this.pPos) < reach);
+  }
+
+  /** What the button is for right now. */
+  private taskNow(): Task {
+    const t = this.task;
+    const b = this.body;
+    const set = (verb: Verb, word: string, now = false): Task => {
+      t.verb = verb;
+      t.word = word;
+      t.now = now;
+      return t;
+    };
+    t.mash = false;
+    t.soon = false;
+    t.free = false;
+    this.danger = null;
+    this.askNow = null;
+    if (this.knockT >= 0) return set('hit', '공격');
+    const word = this.button?.word.replace(/\{\w+\}/g, '').trim() ?? '';
+    if (this.day === 'store') return set('press', word || '담기', word !== '' && !this.button?.ware?.poor);
+    if (b.move === 'ride') {
+      t.free = true;
+      return this.zone.beside?.(this.api) ?? true ? set('hit', '공격', true) : set('jump', '점프');
+    }
+    if (this.fight.holder) {
+      t.mash = true;
+      return set('hit', '연타', true);
+    }
+    if (b.move === 'hang') return set('hit', '공격', this.foeNear(2, 0.45));
+    const c = (this.danger = this.fight.coming());
+    // (answered already: what is left of it goes by)
+    if (c && this.hurtSafe <= c.left + 0.06) {
+      const strap = c.ask === 'hang' && b.findRail(STRAP) !== null;
+      const ask: Ask = c.ask === 'hang' && !strap ? 'side' : c.ask;
+      const feet = b.move === 'walk' || b.move === 'slide';
+      if (ask === 'back') {
+        this.askNow = ask;
+        return set('hit', '반격', true);
+      }
+      if (ask === 'hit') {
+        // from the moment it is announced: hands off, and then once, when the ring is full
+        t.soon = !c.open;
+        t.near = 1 - (c.left - this.fight.counterWindow) / 0.4;
+        this.askNow = ask;
+        return set('answer', '반격', true);
+      }
+      if (feet) {
+        this.askNow = ask;
+        if (ask === 'jump') {
+          t.soon = c.left > HOP;
+          t.near = 1 - (c.left - HOP) / 0.4;
+          if (t.soon) this.askNow = null;
+          return set('jump', '점프', true);
+        }
+        return ask === 'hang' ? set('hang', '매달리기', true) : ask === 'duck' ? set('duck', '숙이기', true) : set('side', '회피', true);
+      }
+    }
+    // something the place itself asks for
+    const z = b.move === 'walk' ? (this.zone.asks?.(this.api) ?? null) : null;
+    if (z === 'jump') return set('jump', '점프', true);
+    if (z === 'duck') return set('duck', '숙이기', true);
+    if (z === 'hang' && b.findRail(STRAP)) return set('hang', '매달리기', true);
+    if (this.button && !this.foeBy(LUNGE)) return set('press', word, !this.button.ware?.poor);
+    if (this.mayTakeSeat()) return set('press', '앉기', true);
+    const n = this.meleeTarget;
+    if (n && !n.f && n.pos.distanceTo(this.pPos) < 1.2) {
+      if ((n.kind === 'phone' && n.hasPhone) || (n.kind === 'backpack' && n.hasBackpack) || n.snatch) return set('hit', '뺏기', true);
+      if (n.isVillain && n.state === 'seated') return set('hit', '던지기', true);
+    }
+    const f = n?.f;
+    const reels = f?.state === 'recover' || f?.state === 'stagger';
+    // both arms up against more of the same, or a coat that swallows it: something with more behind it
+    if (f?.awake && !reels && (f.cover > 0 || f.armor) && n!.pos.distanceTo(this.pPos) < LUNGE) return set('push', '밀치기', true);
+    // the guard is down
+    return set('hit', '공격', !!f && reels && (f.guard || f.style === 'boss'));
+  }
+
+  /** Once a frame, before the player moves: what the thumb did, and what needs no thumb at all. */
+  private updateThumb(real: number, dt: number): void {
+    const { thumb, input, body: b } = this;
+    const t = this.taskNow();
+    // the first times the world waits for it
+    if (thumb.update(real, t) && !this.late) this.slowmo = Math.max(this.slowmo, 1);
+    if (b.move === 'walk') this.climb(dt);
+    this.lastResort(dt);
+    // on the strap until it has gone by
+    const c = this.danger;
+    if (b.move === 'hang') {
+      const more = this.fight.coming(true);
+      if ((more && more.ask !== 'hit' && more.ask !== 'back') || this.zone.asks?.(this.api) === 'hang') input.keep('jump', 0.35);
+    }
+    if (input.isHeld('tap') && t.verb === 'hit' && b.move === 'walk') input.keep('hit', real * 1.5);
+    // thrown from right in front of them: a press of a moment ago was meant for it
+    if (c?.ask === 'back' && c.left < 0.2 && thumb.meant && thumb.rest < 0.32 && this.knockT < 0) {
+      thumb.meant = false;
+      this.faceFoe();
+      input.put('hit');
+    }
+    // how to walk, and then what to press: shown until it has been done once
+    const { classList } = this.el['thumbs'];
+    if (this.walked < 0.6 && input.fingers.push > 0.5) {
+      this.walked += real;
+      if (this.walked >= 0.6) classList.replace('new', 'new2');
+    }
+    // that the picture can be turned: shown at the first quiet moment to somebody who has not found out by then
+    if (this.swung < SWUNG) {
+      this.swung += Math.abs(input.look.x);
+      const show = this.swung < SWUNG && this.swayed < 7 && this.walked >= 0.6 && !classList.contains('new2') && !this.foeBy(5.5);
+      if (show) this.swayed += real;
+      if (show !== this.sways) {
+        this.sways = show;
+        classList.toggle('look', show);
+      }
+    }
+    if (this.knockT >= 0) return;
+    // the jump button is the big one while that is about getting off the floor; at any other time it is a jump and nothing else
+    if (input.consume('hop')) {
+      const early = t.soon && (c?.left ?? 0) > HOP + 0.35;
+      if ((t.verb === 'jump' || t.verb === 'hang') && !early) this.press(t.verb, c, thumb.own());
+      else input.put('jump');
+      return;
+    }
+    if (!input.consume('tap')) return;
+    if (input.fingers.onPicture && this.pickAt()) return;
+    classList.remove('new2');
+    const lesson = thumb.lesson > 0;
+    this.press(thumb.press(), c, lesson);
+  }
+
+  /** The thumb wants this done. `lesson`: the world was waiting for it. */
+  private press(verb: Verb, c: Coming | null, lesson: boolean): void {
+    const { input, body: b } = this;
+    if (lesson) this.slowmo = Math.min(this.slowmo, 0.12);
+    const left = c?.left ?? 0;
+    const fx = Math.sin(this.camYaw);
+    const fz = Math.cos(this.camYaw);
+    // a button that was right is right: nothing that is on its way now hurts any more
+    const cover = (sec: number): void => {
+      this.hurtSafe = Math.max(this.hurtSafe, Math.min(1.6, sec));
+      if (c?.whole && c.n?.f) this.fight.getOut(c.n);
+    };
+    switch (verb) {
+      case 'jump':
+        if (b.move !== 'ride') cover(left + 0.45);
+        input.put('jump', left + 0.4);
+        return;
+      case 'hang':
+        cover(left + 0.5);
+        if (b.hang(fx, fz, STRAP)) input.keep('jump', left + 0.6);
+        else input.put('jump', 0.4);
+        return;
+      case 'side':
+        cover(left + 0.45);
+        b.dashCool = 0;
+        input.put('dash');
+        return;
+      case 'duck':
+        cover(left + 0.4);
+        this.swept.clear();
+        b.slide(fx, fz);
+        this.audio.slide();
+        this.feel.punchFov(4);
+        return;
+      case 'answer':
+        this.answer = c?.n ?? null;
+        if (this.answer) this.turnTo(this.answer.pos.x - this.pPos.x, this.answer.pos.y - this.pPos.y, 0.3);
+        input.put('hit');
+        return;
+      case 'push':
+        this.shove = true;
+        this.faceFoe();
+        input.put('hit');
+        return;
+      default:
+        if (verb === 'press' && this.mayTakeSeat()) {
+          this.sitDown(this.seatTarget!);
+          return;
+        }
+        this.faceFoe();
+        input.put('hit');
+    }
+  }
+
+  private gaze: THREE.Vector3 | null = null;
+  private gazeT = 0;
+  private readonly ray = new THREE.Raycaster();
+  /** Something to take was touched in the picture itself: the eyes go there, and the button is for that then. */
+  private pickAt(): boolean {
+    if (!this.zone.pick) return false;
+    const { at } = this.input.fingers;
+    this.ray.setFromCamera(new THREE.Vector2((at.x / this.cssW) * 2 - 1, 1 - (at.y / this.cssH) * 2), this.camera);
+    this.gaze = this.zone.pick(this.api, this.ray.ray);
+    this.gazeT = 0.7;
+    return this.gaze !== null;
+  }
+
+  /** A seat that is really free, and nobody about who minds: a press sits down (standing still does too). */
+  private mayTakeSeat(): boolean {
+    const s = this.seatTarget;
+    return s !== null && !s.bench && this.autoSitOn && s !== this.noSitSeat && !this.button && !this.held && !this.pSeat && this.seatKind(s) === 'free' && this.body.move === 'walk' && !this.fight.engaged();
+  }
+
+  /** Out of the way of the last thing announced, to whichever side there is room on. */
+  private clearOf(): THREE.Vector2 | null {
+    const n = this.danger?.n;
+    const b = this.body;
+    const yaw = n ? Math.atan2(this.pPos.x - n.pos.x, this.pPos.y - n.pos.y) : this.camYaw;
+    for (const a of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+      const x = Math.sin(yaw + a);
+      const z = Math.cos(yaw + a);
+      if (!this.solidAt(this.pPos.x + x * 1.1, this.pPos.y + z * 1.1, b.y + 0.4)) return this.sideV.set(x, z);
+    }
+    return null;
+  }
+  private readonly sideV = new THREE.Vector2();
+
+  /** Nothing to walk through there: a wall, or something higher than `y`. */
+  private solidAt(x: number, z: number, y: number): boolean {
+    const r = this.pRoom;
+    if (x < r.minX + 0.2 || x > r.maxX - 0.2 || z < r.minZ + 0.2 || z > r.maxZ - 0.2) return true;
+    const floor = r.floorAt(x, z);
+    return r.obstacles.some((o) => !o.low && x > o.minX - 0.2 && x < o.maxX + 0.2 && z > o.minZ - 0.2 && z < o.maxZ + 0.2 && floor + (o.top ?? 0.95) > y && floor + (o.base ?? 0) < y + 1);
+  }
+
+  /** The stick pushes against something low: over it, or under it, without being asked. */
+  private climb(dt: number): void {
+    const b = this.body;
+    const m = this.readSteps(this.v2);
+    if (m.lengthSq() < 0.1 || this.pSeat || this.held || this.knockT >= 0 || this.fight.holder || this.wentNow > 1) {
+      this.stuckT = Math.min(0, this.stuckT + dt);
+      return;
+    }
+    this.stuckT += dt;
+    if (this.stuckT < 0.12) return;
+    const l = m.length();
+    const x = (Math.sin(this.camYaw) * m.y - Math.cos(this.camYaw) * m.x) / l;
+    const z = (Math.cos(this.camYaw) * m.y + Math.sin(this.camYaw) * m.x) / l;
+    const px = this.pPos.x + x * 0.46;
+    const pz = this.pPos.y + z * 0.46;
+    const floor = this.pRoom.floorAt(px, pz);
+    let over = false;
+    for (const o of this.pRoom.obstacles) {
+      if (o.low || px < o.minX - 0.06 || px > o.maxX + 0.06 || pz < o.minZ - 0.06 || pz > o.maxZ + 0.06) continue;
+      const base = floor + (o.base ?? 0) - b.y;
+      if (base > 0.74 && base < 1.76) {
+        // room to slide through
+        this.stuckT = -0.7;
+        this.swept.clear();
+        b.slide(x, z);
+        this.audio.slide();
+        return;
+      }
+      if (base >= 1.76) continue;
+      const top = floor + (o.top ?? 0.95) - b.y;
+      const thin = o.stand === false && Math.min(o.maxX - o.minX, o.maxZ - o.minZ) <= 0.3;
+      if (top <= 0.32) continue;
+      if (top > 1.14 || (standTop(o) === null && !thin)) return; // no way over that
+      over = true;
+    }
+    if (!over) return;
+    this.stuckT = -0.6;
+    this.input.put('jump', 0.34);
+  }
+
+  /** The gun needs no button: it goes off by itself when there is no other way out. */
+  private lastResort(dt: number): void {
+    this.gunRest -= dt;
+    if (this.gunRest > 0 || this.sleepy < LAST || this.ammo <= 0 || this.day === 'store' || this.pSeat || this.knockT >= 0 || this.body.move !== 'walk') return;
+    let many = 0;
+    for (const n of this.npcs) if (after(n, this.pRoom) && n.pos.distanceTo(this.pPos) < 3.4) many += n.f!.guard || n.f!.style === 'boss' ? 2 : 1;
+    if (many < 2) return;
+    this.gunRest = 9;
+    this.showHint('gun-self', '위험하면 저절로 탕', { dur: 3 });
+    this.warningShot();
+  }
+
+  /** What the finger has turned the view that the eyes have not done yet (px): thirty pictures a second would show every step of it. */
+  private readonly glide = new THREE.Vector2();
+  /** Two thumbs: see Neck.ts. */
+  private turnHead(dt: number): void {
+    this.yawLag *= Math.exp(-dt * 17);
+    if (Math.abs(this.yawLag) < 0.004) this.yawLag = 0;
+    const { neck, body, input } = this;
+    if (this.phase !== 'play' || this.pSeat || this.knockT >= 0 || body.move === 'ride' || this.fight.holder) {
+      neck.reset();
+      input.mayRun = true;
+      return;
+    }
+    this.camYaw += neck.turn(dt, this.stance(), input.fingers.dragging);
+    input.mayRun = !neck.near;
+    this.gazeT -= dt;
+    if (neck.idle === 0 || this.gazeT <= 0) this.gaze = null;
+    const ware = this.button?.ware ? this.button.at : null;
+    const to = this.gaze ?? ware ?? (neck.near ? null : this.eyeOn);
+    if (to && neck.steer === 0 && neck.idle > (this.gaze ? 0.25 : 1)) {
+      // on the thing that was touched; and by and by on the one that is nearest to the middle, unless the feet are on their way
+      const d = this.v3.copy(to).sub(this.camera.position);
+      if (to === ware) d.y -= 0.24;
+      const k = 1 - Math.exp(-dt * (this.gaze ? 11 : ware ? 3 : 4.5));
+      this.camPitch += (-Math.atan2(d.y, Math.hypot(d.x, d.z)) - this.camPitch) * k;
+      if (to !== ware || input.fingers.push < 0.2) this.camYaw += wrap(Math.atan2(d.x, d.z) - this.camYaw) * k;
+      return;
+    }
+    // a thumb never moves quite level: after a while the head comes up again
+    if (neck.idle > 0.9 && !this.button) this.camPitch += (0.1 - this.camPitch) * (1 - Math.exp(-dt * 1.5));
+  }
+
+  /** 공격 goes to whoever is after the player, beside or behind them too. */
+  private faceFoe(): void {
+    if (this.pSeat || this.held || this.fight.holder || this.body.move === 'ride') return;
+    const s = this.stance();
+    const to = this.neck.aim(s, this.meleeTarget);
+    if (!to) return;
+    const [x, z] = 'person' in to ? [to.pos.x, to.pos.y] : [to.pos.x, to.pos.z];
+    this.turnTo(x - this.pPos.x, z - this.pPos.y, 0.62);
+  }
+
+  /** The body faces (dx, dz) at once, the eyes a moment later. Less than `slack` (rad) off is good enough. */
+  private turnTo(dx: number, dz: number, slack: number): void {
+    const a = wrap(Math.atan2(dx, dz) - this.camYaw);
+    if (Math.abs(a) < slack) return;
+    this.camYaw += a;
+    this.pYaw = this.camYaw;
+    this.yawLag = wrap(this.yawLag - a);
+    this.updateTargets();
+  }
+
+  /** Nobody in reach of a kick: at the nearest of them with the whole body, through the air or along the floor. */
+  private leap(): boolean {
+    const b = this.body;
+    if (b.move !== 'walk' || this.kickWind > 0 || this.kickCool > 0) return false;
+    const by = this.meleeTarget && this.meleeTarget.pos.distanceTo(this.pPos) < LUNGE ? this.meleeTarget : null;
+    // somebody whose feet are off the floor: nothing else gets up there
+    const up = by && (by.data.up ?? 0) > 0.5 ? by : null;
+    // (whoever hammers away stays where they are)
+    if (!up && (by || !this.thumb.meant)) return false;
+    const n = up ?? this.neck.leap(this.stance(), LUNGE, LEAP);
+    if (!n) return false;
+    const dx = n.pos.x - this.pPos.x;
+    const dz = n.pos.y - this.pPos.y;
+    const d = Math.hypot(dx, dz);
+    for (let s = 0.5; s < d - 0.5; s += 0.3) if (this.solidAt(this.pPos.x + (dx / d) * s, this.pPos.y + (dz / d) * s, b.y + 0.34)) return false;
+    this.turnTo(dx, dz, 0.05);
+    this.swept.clear();
+    this.leapt = up !== null || !this.leapt;
+    if (this.leapt) {
+      b.launch(2.3);
+      b.fly(dx, dz, 0);
+      this.flew = true;
+      this.audio.throwWhoosh(0.9);
+      this.feel.punchFov(5);
+    } else {
+      b.slide(dx, dz);
+      this.audio.slide();
+      this.feel.punchFov(4);
+      this.fx.landDust(this.v3.set(this.pPos.x, b.y + 0.05, this.pPos.y), 8, 2);
+    }
+    return true;
+  }
+
   // ---------------------------------------------------------------- targeting & actions
 
   private updateTargets(): void {
@@ -2734,7 +3243,7 @@ export class Game {
     this.player.lidOpen = 1;
     this.player.browAngry = this.rage > 70 ? 0.6 : 0;
 
-    // --- 치기: one button, the game picks the move
+    // --- 공격: one button, the game picks the move
     // a finger that taps the picture means whoever is in reach there
     if (this.input.consume('hit')) this.hit();
     this.kickCool = Math.max(0, this.kickCool - dt);
@@ -2935,7 +3444,7 @@ export class Game {
   }
 
   /**
-   * 치기. No aiming and no holding: the press lands at once and what happens depends on who is in front.
+   * 공격. No aiming and no holding: the press lands at once and what happens depends on who is in front.
    *  - something to take (speakerphone, backpack, what a zone put in their hands): snatched and flung away in one go
    *  - a villain sitting down, or anyone while 각성: lifted and thrown
    *  - anyone else standing in reach: kicked
@@ -2964,7 +3473,9 @@ export class Game {
     }
     const b = this.body;
     // timing first: a blow about to land, then a thing on its way through the air
-    const foe = clean ? this.fight.counterable() : null;
+    const sure = this.answer && this.fight.answers(this.answer) ? this.answer : null;
+    this.answer = null;
+    const foe = sure ?? (clean ? this.fight.counterable() : null);
     if (foe) {
       this.counter(foe);
       return;
@@ -3005,7 +3516,7 @@ export class Game {
       this.feel.punchFov(5);
       return;
     }
-    if (this.button) {
+    if (this.button && !(this.touch && this.foeNear(LUNGE, -1))) {
       this.vm.grab();
       this.zone.press?.(this.api, this.button.at);
       return;
@@ -3022,6 +3533,7 @@ export class Game {
         return;
       }
     }
+    if (this.touch && this.leap()) return;
     // at a run the kick is a slide
     if (b.move === 'walk' && this.input.running && this.pVel.length() > 4 && this.kickWind <= 0) {
       this.swept.clear();
@@ -3296,11 +3808,18 @@ export class Game {
     });
   }
 
-  /** What 치기 is right now: where the player is going, how often it was pressed, how near they stand. */
+  /** What 공격 is right now: where the player is going, how often it was pressed, how near they stand. */
   private pickAttack(n: Npc | null): Attack {
     const m = this.input.readMove(this.v2);
     // with nobody there it is a kick at the air, whichever way the feet go
     if (n) {
+      // (a thumb says so: see taskNow)
+      if (this.shove) {
+        this.shove = false;
+        this.comboStep = -1;
+        this.butt = !this.butt;
+        return this.butt ? ATTACKS.push : ATTACKS.hookR;
+      }
       if (m.y < -0.45) {
         this.comboStep = -1;
         return ATTACKS.mule;
@@ -3330,8 +3849,12 @@ export class Game {
     }
   }
   private butt = false;
+  /** The next blow is one that gets past two arms. */
+  private shove = false;
+  /** The button said 반격, and this is who for. */
+  private answer: Npc | null = null;
 
-  /** 치기 held down: the bag goes up over the shoulder; let go, and it comes round. */
+  /** 공격 held down: the bag goes up over the shoulder; let go, and it comes round. */
   private updateBag(dt: number): void {
     const may = this.input.isHeld('hit') && this.day !== 'store' && this.body.move === 'walk' && !this.held && !this.fight.holder && !this.pSeat && this.knockT < 0 && !this.button && this.stunT <= 0;
     if (this.load < 0) {
@@ -4470,6 +4993,8 @@ export class Game {
       const dx = this.v3.x - cam.x;
       const dz = this.v3.z - cam.z;
       const d2 = dx * dx + dz * dz;
+      // (whoever was in the last picture)
+      const shown = n.person.root.visible;
       // Far people are not drawn at all (the street is long); near faces get full detail
       n.person.root.visible = d2 < 38 * 38 || n.state === 'flying';
       if (d2 < 30 * 30) {
@@ -4478,9 +5003,10 @@ export class Game {
         this.blobs.put(this.v3.x, lift > 0 ? n.room.floorAt(this.v3.x, this.v3.z) : this.v3.y, this.v3.z, 0.36 * n.person.look.width, lift, n.state === 'seated' ? 0.3 : 0.55, flat, n.yaw);
       }
       // faces (pupils, brows, mouth) only up close; closer still on phones, where they are a pixel or two
-      n.person.setDetail(d2 < 6.5 * 6.5);
-      // lite tier: people beyond 14 m animate every other frame, with the time of both
-      if (this.liteOn && d2 > 14 * 14 && n.state !== 'flying' && (this.frame + i) % 2 === 0) {
+      n.person.setDetail(d2 < (this.touch ? 4.6 * 4.6 : 6.5 * 6.5));
+      // people beyond 14 m (lite tier) move every other frame, those behind the player's back every third, with the time of all of them
+      const every = !shown && (this.liteOn || this.touch) ? 3 : this.liteOn && d2 > 14 * 14 ? 2 : 1;
+      if (every > 1 && n.state !== 'flying' && n.state !== 'grabbed' && (this.frame + i) % every !== 0) {
         n.person.lagDt += dt;
         continue;
       }
@@ -4658,7 +5184,15 @@ export class Game {
    * only the ceiling needs a clamp (bob + shake under a 2.35 m bus roof).
    */
   private updateCameraFp(dt: number): void {
-    const look = this.input.look;
+    if (this.touch && dt < 0.2 && !this.stiff) this.turnHead(dt);
+    let { look } = this.input;
+    if (this.touch) {
+      const k = 1 - Math.exp(-dt / 0.028);
+      const { glide } = this;
+      glide.add(look);
+      look = this.v2.copy(glide).multiplyScalar(k);
+      glide.sub(look);
+    }
     this.camYaw -= look.x * 0.0046;
     this.camPitch = THREE.MathUtils.clamp(this.camPitch + look.y * 0.0036, -1.2, 1.1);
     if (this.sitTurn > 0) {
@@ -4712,7 +5246,7 @@ export class Game {
     this.twist = this.leg === 'spin' ? Math.sin(this.legT * Math.PI * 2) * -0.24 : Math.abs(this.twist) < 0.001 ? 0 : this.twist * Math.exp(-dt * 16);
     const roll = this.rollNow + this.camTilt + this.slideK * 0.075 + this.hangK * Math.sin(this.time * 2.1) * 0.02;
     const pitch = this.camPitch + (-0.85 - this.camPitch) * tip + this.hangP * calm;
-    this.camera.rotation.set(-pitch + lean * Math.sin(this.camYaw), this.camYaw + Math.PI + this.twist * calm, Math.cos(ph) * (0.006 + 0.006 * this.player.run) * walk - lean * Math.cos(this.camYaw) + tip * 0.3 + roll * calm, 'YXZ');
+    this.camera.rotation.set(-pitch + lean * Math.sin(this.camYaw), this.camYaw + this.yawLag + Math.PI + this.twist * calm, Math.cos(ph) * (0.006 + 0.006 * this.player.run) * walk - lean * Math.cos(this.camYaw) + tip * 0.3 + roll * calm, 'YXZ');
     if (this.backT > 0) {
       this.backT -= dt;
       const k = THREE.MathUtils.smoothstep(this.backT / 0.3, 0, 1);
@@ -4914,23 +5448,23 @@ export class Game {
   private loopDt = 0;
   private cueNow: Ask | 'free' | null = null;
   private static readonly CUES: Record<Ask | 'free', string> = {
-    hit: '{hit} 받아치기', back: '{hit} 되차기', jump: '{jump} 뛰기', hang: '{hang} 매달리기', side: '{dodge} 비키기', duck: '{run} {hit} 밑으로', free: '{mash} 뿌리치기',
+    hit: '{hit} 반격', back: '{hit} 반격', jump: '{jump} 점프', hang: '{hang} 매달리기', side: '{dodge} 회피', duck: '{run} {hit} 숙이기', free: '{mash} 뿌리치기',
   };
   /** What to press this very moment, in the middle of the picture: the colour is that of the mark over their head. */
   private updateCue(): void {
     const may = this.phase === 'play' && !this.cine.on && !this.late && this.knockT < 0 && !this.pSeat;
-    const ask = may ? (this.fight.holder ? 'free' : this.fight.cue()) : null;
+    const ask = may ? (this.fight.holder ? 'free' : this.touch ? this.askNow : this.fight.cue()) : null;
     if (ask !== this.cueNow) {
       this.cueNow = ask;
       const c = this.el['cue'];
       c.hidden = ask === null;
       if (ask) {
         c.className = `tell-${ask === 'free' ? 'hit' : ask}`;
-        words(c, Game.CUES[ask]);
+        words(c, this.touch ? this.task.word : Game.CUES[ask]);
       }
     }
     const q = this.load > BAG_UP ? Math.min(1, (this.load - BAG_UP) / (BAG_FULL - BAG_UP)) : 0;
-    this.el['charge'].hidden = q <= 0;
+    hide(this.el['charge'], q <= 0);
     if (q > 0) {
       this.el['charge'].style.setProperty('--q', q.toFixed(3));
       this.el['charge'].classList.toggle('full', q >= 1);
@@ -4947,7 +5481,7 @@ export class Game {
   private coachT = 9;
   /** One more thing the button can do, now and then, while there is somebody to try it on. Each once per save. */
   private coach(dt: number): void {
-    if (this.phase !== 'play' || this.late || this.params.has('nostory')) return;
+    if (this.phase !== 'play' || this.late || this.touch || this.params.has('nostory')) return;
     this.coachT -= dt;
     if (this.coachT > 0 || this.hintT > 0 || this.cueNow || this.pSeat || this.body.move !== 'walk') return;
     const { hints } = this.camp.data;
@@ -4966,7 +5500,7 @@ export class Game {
     }
     const e = this.el['style'];
     const { rank, share, value } = this.style;
-    e.hidden = value < 0.4 && this.streak < 2;
+    hide(e, value < 0.4 && this.streak < 2);
     if (e.hidden) return;
     if (rank !== this.rankNow) {
       this.rankNow = rank;
@@ -4989,7 +5523,7 @@ export class Game {
     setText(this.el['force-count'], String(this.forceCount));
     const dots = '●'.repeat(this.ammo) + '○'.repeat(Math.max(0, this.mod.ammo - this.ammo));
     setText(this.el['ammo'], dots);
-    this.el['awaken'].hidden = !(this.awaken > 0);
+    hide(this.el['awaken'], !(this.awaken > 0));
     if (this.awaken > 0) setText(this.el['awaken'], `각성  ${Math.ceil(this.awaken)}초 동안 세다`);
     setText(this.el['objective'], this.zone.objective(this.api));
     this.updateGoals();
@@ -5014,18 +5548,17 @@ export class Game {
       if (p.z < 1) {
         // inside the safe box: under the HUD, above the buttons, not half off the side (the tag is about 110 x 28 px)
         const w = this.cssW;
-        const box = overlayBox(this.cssH);
+        const box = overlayBox(this.cssW, this.cssH);
         const tx = Math.max(55 + box.side, Math.min(w - 55 - box.side, (p.x * 0.5 + 0.5) * w));
         const ty = this.fx.above(tx, 100, Math.max(box.top + 28, Math.min(box.bottom, this.hpBars.top(t) ?? (-p.y * 0.5 + 0.5) * this.cssH)), 24);
-        tag.style.left = `${tx}px`;
-        tag.style.top = `${ty}px`;
-        tag.hidden = ty < box.top + 24 || !t.isVillain || t.data.wall === 1; // a bubble fills the top of the picture: what they say matters more
+        place(tag, tx, ty);
+        hide(tag, ty < box.top + 24 || !t.isVillain || t.data.wall === 1); // a bubble fills the top of the picture: what they say matters more
         const info = VILLAIN_INFO[t.kind];
         const name = t.isVillain ? (t.label ?? info.name) : t.kind !== 'none' ? '정신 차림' : '승객';
         if (this.el['target-name'].textContent !== name) this.el['target-name'].textContent = name;
         tag.classList.toggle('villain', t.isVillain);
-      } else tag.hidden = true;
-    } else tag.hidden = true;
+      } else hide(tag, true);
+    } else hide(tag, true);
 
     // Sitting is automatic, so the only words are the cue to stop by a free seat (low on the screen, clear of faces).
     let prompt = '';
@@ -5036,8 +5569,10 @@ export class Game {
         else prompt = kind === 'taken' && this.takenTried ? '주인 있는 자리' : '멈추면 앉는다';
       }
       if (this.button) prompt = this.button.ware ? '' : this.button.word;
+      // (the one button says so itself)
+      if (this.touch && (this.button || this.mayTakeSeat())) prompt = '';
     } else if (this.phase === 'play' && this.mayStand()) prompt = '움직이면 일어난다';
-    this.el['prompt'].hidden = prompt === '';
+    hide(this.el['prompt'], prompt === '');
     if (this.promptNow !== prompt) {
       this.promptNow = prompt;
       words(this.el['prompt'], prompt);
@@ -5052,7 +5587,7 @@ export class Game {
     const e = this.el['ware'];
     const b = this.phase === 'play' && this.button?.ware ? this.button : null;
     const p = b ? this.v3.copy(b.at).project(this.camera) : null;
-    e.hidden = !p || p.z >= 1;
+    hide(e, !p || p.z >= 1);
     if (!b?.ware || !p || p.z >= 1) return;
     const [w, h] = [this.cssW, this.cssH];
     const x = Math.max(130, Math.min(w - 130, (p.x * 0.5 + 0.5) * w));
@@ -5198,6 +5733,9 @@ export class Game {
       get health() {
         return ((100 - g.sleepy) / 100) * g.mod.maxHp;
       },
+      get touch() {
+        return g.touch;
+      },
       stat: (key, by = 1) => {
         g.stats[key] += by;
       },
@@ -5302,6 +5840,7 @@ export class Game {
 
   private readonly seenKinds = new Set<string>();
   /** A head that does not help (to compare). */
+  private stiff = false;
   private installTestHooks(): void {
     if (!TESTING) return; // they skip, teleport and win the run
     window.__THREE_GAME_TEST_HOOKS__ = {
@@ -5336,6 +5875,8 @@ export class Game {
     };
     window.__TOEGEUN_DEBUG__ = {
       scene: () => this.scene,
+      /** All of it, for the pictures (assets_src/front). */
+      game: () => this,
       sleep: () => {
         this.sleepy = 100;
       },
@@ -5352,6 +5893,13 @@ export class Game {
         this.fight.arm(n, style, opts);
         return this.npcs.indexOf(n);
       },
+      /** Fingers or keys, whatever this machine has. */
+      touch: (on: boolean) => this.setTouch(on),
+      stiff: (on: boolean) => {
+        this.stiff = on;
+      },
+      /** The one button: what it is for, what is on its way, and what the player does. */
+      thumb: () => ({ ...this.task, danger: this.danger && { ask: this.danger.ask, left: +this.danger.left.toFixed(2) }, move: this.body.move, safe: +this.hurtSafe.toFixed(2), rest: +this.thumb.rest.toFixed(2), room: this.body.room.id, raw: ((c) => c && { ask: c.ask, left: +c.left.toFixed(2), open: c.open })(this.fight.coming()), rooms: this.npcs.filter((n) => n.who).map((n) => `${n.who}@${n.room.id} ${n.state} d${n.pos.distanceTo(this.pPos).toFixed(2)}`) }),
       /** One of the villains, awake, `dist` metres in front of the player. */
       villain: (id: VillainId, dist = 4, turn = 0, opts: FoeOpts = {}) => {
         const a = this.camYaw + turn;
@@ -5476,6 +6024,7 @@ export class Game {
       },
       save: () => this.camp.data,
       blows: () => this.blows,
+      dealt: () => this.dealt,
       guide: () => (this.guide.on ? { x: this.guide.way.at.x, y: this.guide.way.at.y, z: this.guide.way.at.z } : null),
       time: () => this.playTime,
       god: (on: boolean) => {
@@ -5494,6 +6043,11 @@ export class Game {
       threat: (sec = 1) => this.fight.debugThreat(sec),
       tokens: (k: number) => {
         this.fight.tokens = k;
+      },
+      /** Where a point of the world is in the picture (px; the third below 1 = in front of the eyes). */
+      screen: (x: number, y: number, z: number) => {
+        const p = new THREE.Vector3(x, y, z).project(this.camera);
+        return [(p.x * 0.5 + 0.5) * this.cssW, (0.5 - p.y * 0.5) * this.cssH, p.z];
       },
       body: () => ({ move: this.body.move, y: +this.body.y.toFixed(2), vy: +this.body.vy.toFixed(2), v: +this.pVel.length().toFixed(2), x: +this.pPos.x.toFixed(2), z: +this.pPos.y.toFixed(2), swing: +this.body.swing.toFixed(2), hp: Math.round(100 - this.sleepy), streak: this.streak, best: this.stats.streak, hurt: this.stats.hurt, counters: this.stats.counters, leg: this.leg, combo: this.comboStep, held: this.fight.holder?.f?.style ?? null, foe: this.lastFoe?.f?.style ?? null }),
       rails: () => this.pRoom.rails ?? [],

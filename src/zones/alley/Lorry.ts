@@ -71,7 +71,7 @@ export class Lorry {
         start: () => {
           n.data.i = (n.data.i ?? -1) + 1;
           game.say(n, SAY[n.data.i % SAY.length], 1.1, 'loud');
-          game.hint('kegs', '{jump} 넘기  {hit} 되차기', { dur: 3.6 });
+          game.hint('kegs', '{jump} 넘기  {hit} 차기', { dur: 3.6 });
         },
         act: (_, __, ___, first) => {
           if (first) this.send(n);

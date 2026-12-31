@@ -1,4 +1,5 @@
 import { thousands } from '../game/Campaign';
+import { tellUp } from './dom';
 import { FACES } from './faces';
 
 /** goods.webp: everything the cart sells, 8 beside each other, in the order of PERKS (zones/train/Run.ts). */
@@ -83,8 +84,10 @@ export class RunHud {
     document.querySelector('#hud .gauges')?.append(this.might);
     this.wallet.id = 'run-money';
     this.wallet.append(this.money, '원');
+    tellUp('money', this.wallet);
     this.bag.id = 'run-things';
     this.card.id = 'versus';
+    tellUp('versus', this.card);
     const side = (cls: string, face: HTMLElement, n: HTMLElement): HTMLElement => {
       const s = make(`vs-side ${cls}`);
       const w = make('vs-num');

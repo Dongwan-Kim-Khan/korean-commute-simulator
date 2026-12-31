@@ -1,6 +1,6 @@
 :root {
   color: #fdf8ef;
-  background: #1b2a4a;
+  background: #1d1a24;
   font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -58,6 +58,8 @@ body,
 /* ---- onomatopoeia pops ---- */
 .pop {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -50%) rotate(var(--r)) scale(var(--s));
   font-weight: 900;
   font-size: clamp(28px, 5.4vmin, 52px);
@@ -87,6 +89,8 @@ body,
 /* ---- speech bubbles ---- */
 .bubble {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -100%);
   margin-top: -6px;
   padding: 6px 11px;
@@ -181,7 +185,7 @@ body,
   background: radial-gradient(ellipse 100% 100% at 0 0, rgba(9, 10, 20, 0.62) 0%, rgba(9, 10, 20, 0.42) 45%, rgba(9, 10, 20, 0) 100%);
 }
 /* the run's HUD and buttons stay off until the title card is gone */
-#app:has(#screen-title:not([hidden])) #hud { visibility: hidden; }
+#app#app.up-title #hud { visibility: hidden; }
 .hud-row {
   display: flex;
   align-items: center;
@@ -327,6 +331,8 @@ body,
 
 #target-tag {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -100%);
   pointer-events: none;
   text-align: center;
@@ -375,15 +381,15 @@ body,
   pointer-events: none;
 }
 #app.locked #crosshair { display: block; }
-#app:has(#screen-title:not([hidden])) #crosshair,
-#app:has(#screen-pause:not([hidden])) #crosshair,
-#app:has(#screen-pause:not([hidden])) :is(#key-hints, #cue, #charge, #hint, #banner, #target-tag, #seen-eye),
-#app:has(#screen-pause:not([hidden])) #fx-layer,
-#app:has(#screen-pause:not([hidden])) #key-own,
-#app:has(#screen-result:not([hidden])) #crosshair { display: none; }
+#app#app.up-title #crosshair,
+#app#app.up-pause #crosshair,
+#app#app.up-pause :is(#key-hints, #cue, #charge, #hint, #banner, #target-tag, #seen-eye),
+#app#app.up-pause #fx-layer,
+#app#app.up-pause #key-own,
+#app#app.up-result #crosshair { display: none; }
 
 /* another set of keys while something carries the player */
-#key-hints:has(+ #key-own:not([hidden])) { display: none; }
+#app.up-key-own #key-hints { display: none; }
 #key-hints, #key-own {
   position: absolute;
   left: 50%;
@@ -417,7 +423,7 @@ body,
 }
 .screen[hidden] { display: none; }
 
-/* title = the bus destination LED sign */
+/* the LED sign of a bus */
 .led-sign {
   width: min(560px, 100%);
   padding: 14px 18px 16px;
@@ -426,17 +432,6 @@ body,
   box-shadow: inset 0 0 0 3px #2a160a, 0 12px 30px rgba(0, 0, 0, 0.5);
   background-image: radial-gradient(rgba(255, 140, 30, 0.08) 1px, transparent 1.4px);
   background-size: 5px 5px;
-}
-.led-route {
-  display: inline-block;
-  margin-bottom: 6px;
-  padding: 2px 10px;
-  border: 2px solid #ff9a1f;
-  border-radius: 4px;
-  color: #ff9a1f;
-  font-weight: 900;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
 }
 .led-text {
   margin: 0;
@@ -447,49 +442,6 @@ body,
   line-height: 1.1;
   text-shadow: 0 0 6px rgba(255, 140, 30, 0.75), 0 0 18px rgba(255, 110, 20, 0.35);
 }
-/* start = the fare card reader */
-.reader {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 190px;
-  padding: 14px 14px 18px;
-  border: 0;
-  border-radius: 14px;
-  background: #2f3740;
-  box-shadow: inset 0 -6px 0 #20262c, 0 8px 18px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  font: inherit;
-}
-.reader-screen {
-  width: 100%;
-  padding: 9px 4px;
-  border-radius: 6px;
-  background: #0f3d22;
-  color: #6dff9c;
-  font-weight: 800;
-  font-size: 0.95rem;
-  text-shadow: 0 0 6px rgba(80, 255, 140, 0.6);
-}
-.reader-pad {
-  display: grid;
-  place-items: center;
-  width: 120px;
-  height: 70px;
-  border-radius: 10px;
-  color: #fff;
-  font-weight: 900;
-  font-size: 1.12rem;
-  background: #3e4852;
-  box-shadow: inset 0 0 0 2px #56616c;
-  background-image: repeating-radial-gradient(circle at 50% 50%, transparent 0 10px, rgba(255, 255, 255, 0.06) 10px 12px);
-}
-.reader:hover .reader-pad,
-.reader:focus-visible .reader-pad { box-shadow: inset 0 0 0 2px #6dff9c; }
-.reader.tapped .reader-screen { background: #1f6b3c; color: #fff; }
-.reader.dead { pointer-events: none; }
-.reader.dead .reader-pad { display: none; }
 kbd {
   display: inline-block;
   min-width: 1.6em;
@@ -624,9 +576,6 @@ kbd.hold:not(.mouse) { animation: key-hold 1.5s infinite; }
   .screen { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
   .led-sign { padding: 8px 14px 10px; }
   .led-text { font-size: clamp(1.4rem, 6vh, 2.2rem); }
-  .reader { flex-direction: row; width: 100%; padding: 8px 12px 12px; }
-  .reader-screen { flex: 1; width: auto; padding: 11px 8px; }
-  .reader-pad { width: 74px; height: 42px; flex: none; }
   .receipt { padding: 12px 18px 16px; }
   .receipt h2 { margin: 6px 0; }
   .receipt p { margin-bottom: 8px; line-height: 1.45; font-size: 0.82rem; }
@@ -636,18 +585,3 @@ kbd.hold:not(.mouse) { animation: key-hold 1.5s infinite; }
 /* special used up: the counter blinks instead of words over the view */
 #counters .ammo.empty-blink { animation: empty-blink 0.5s steps(2, jump-none) 1; }
 @keyframes empty-blink { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
-
-/* a phone: the game at work, and the way to a laptop */
-#laptop { display: none; }
-.phone #app > :not(#laptop) { display: none !important; }
-.phone #laptop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; padding: max(16px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); text-align: center; background: #05060c; }
-#laptop-film { position: absolute; inset: 0; width: 100%; height: 88%; object-fit: cover; }
-#laptop-film::-webkit-media-controls { display: none !important; }
-#laptop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(5, 6, 12, 0.5), rgba(5, 6, 12, 0) 22%, rgba(5, 6, 12, 0) 70%, #05060c 87.5%); }
-#laptop .led-sign, .laptop-ask { position: relative; z-index: 1; }
-#laptop .led-sign { width: auto; padding: 9px 22px 13px; }
-#laptop .led-text { display: block; font-size: clamp(1.6rem, 7.8vw, 2.8rem); }
-.laptop-ask { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.laptop-ask p { margin: 0; font-size: clamp(0.94rem, 4.3vw, 1.12rem); font-weight: 800; word-break: keep-all; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
-.laptop-ask button { padding: 15px 34px; border: 0; border-radius: 12px; background: var(--gold); color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 900; }
-.laptop-ask small { font-size: 0.95rem; opacity: 0.9; user-select: text; -webkit-user-select: text; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }

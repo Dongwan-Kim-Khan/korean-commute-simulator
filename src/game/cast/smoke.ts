@@ -89,7 +89,7 @@ export const smoke: VillainDef = {
   moves: (n, game) => [
     {
       id: 'puff', wind: 0.75, strike: 0.4, recover: 0.9, cool: [2.2, 3.2], near: 0, far: 3.8, answer: 2.2,
-      start: () => game.hint('smoke', '옆으로 비키기', { dur: 3 }),
+      start: () => game.hint('smoke', '옆으로 피하기', { dur: 3 }),
       act: (_, __, ___, first) => {
         if (!first) return;
         const f = n.f!;

@@ -16,7 +16,6 @@
   gap: 18px;
   width: min(470px, 100%);
 }
-#screen-title .led-text { font-size: clamp(1.9rem, 7.4vw, 2.9rem); word-break: keep-all; }
 
 .timecard {
   width: min(420px, 100%);
@@ -371,6 +370,7 @@
 }
 #sheet-body .plain { display: block; width: 100%; padding: 12px 4px 6px; border: 0; background: none; color: #6a5f4c; font: inherit; font-size: 0.84rem; text-align: center; text-decoration: underline; cursor: pointer; }
 .sent { display: block; max-width: 100%; max-height: min(56dvh, 560px); margin: 10px auto 8px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.sent-tip { margin: 0 0 8px; font-size: 0.88rem; font-weight: 600; text-align: center; word-break: keep-all; opacity: 0.8; }
 .sent-row { display: flex; gap: 8px; }
 .sources { margin: 8px 0 4px; font-size: 0.92rem; line-height: 1.55; }
 .sources dt { margin-top: 10px; font-weight: 900; }
@@ -439,10 +439,10 @@
 #boss b { font-weight: 900; }
 #boss .bar { height: 14px; margin-top: 3px; border-radius: 8px; background: rgba(0, 0, 0, 0.62); overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.24); }
 #boss .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b2e, #ff8a3a); transition: width 0.18s; }
-#app:has(#boss:not([hidden])) #toasts { top: 78px; }
+#app#app.up-boss #toasts { top: 78px; }
 /* beside the receipt, not over it */
-#app:has(#screen-result:not([hidden])) #toasts { left: auto; right: max(16px, env(safe-area-inset-right)); align-items: flex-end; transform: none; }
-@media (max-width: 900px) { #app:has(#screen-result:not([hidden])) #toasts { left: 50%; right: auto; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); align-items: center; transform: translateX(-50%); } }
+#app#app.up-result #toasts { left: auto; right: max(16px, env(safe-area-inset-right)); align-items: flex-end; transform: none; }
+@media (max-width: 900px) { #app#app.up-result #toasts { left: 50%; right: auto; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); align-items: center; transform: translateX(-50%); } }
 
 /* a small window: on the title the week is one row of letters, so that the start is in the picture without scrolling */
 @media (max-width: 760px), (max-height: 520px) {
@@ -461,11 +461,10 @@
   #tc-goals { line-height: 1.62; }
   #btn-story { min-height: 40px; padding: 8px 4px; }
   .tc-foot button { min-height: 44px; padding: 5px 4px; }
-  .led-route { margin-bottom: 3px; font-size: 0.86rem; }
 
   .sheet-card { max-height: 100%; }
   #result-medals { display: block; }
-  #app:has(#screen-result:not([hidden])) .toast.medal { display: none; }
+  #app#app.up-result .toast.medal { display: none; }
   .receipt-more { flex-wrap: nowrap; gap: 7px; }
   .receipt .receipt-more button:is(#btn-retry, #btn-share, #btn-other) { flex: 1; width: auto; margin: 0; padding: 11px 2px; border-radius: 8px; font-size: 0.86rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
   .receipt .receipt-more button:is(#btn-share, #btn-other) { background: #e3dccd; color: var(--ink); }
@@ -655,7 +654,7 @@
 #purse[hidden] { display: none; }
 #purse b { font-size: 1.9rem; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 #purse span { font-size: 1.35rem; color: #ffb3a6; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
-#app:has(#screen-pause:not([hidden])) :is(#ware, #prompt) { display: none; }
+#app#app.up-pause :is(#ware, #prompt) { display: none; }
 #ware {
   position: absolute;
   left: 0;
@@ -717,7 +716,7 @@
 }
 .receipt #btn-drill { background: #2f5fc4; }
 .receipt :is(#btn-visit, #btn-drill) small { font-size: 0.9rem; font-weight: 800; color: rgba(255, 255, 255, 0.82); }
-#app:has(#banner:not([hidden])) #seen-eye { visibility: hidden; }
+#app#app.up-banner #seen-eye { visibility: hidden; }
 
 /* ---- when the camera leaves the player's eyes: bars, a name, a button ---- */
 @font-face { font-family: 'Dwiro Myeongjo'; src: url('./fonts/name.woff2') format('woff2'); font-weight: 900; font-display: swap; }
@@ -794,8 +793,10 @@
 #app.cine #fx-layer { z-index: 1; }
 #qte, #namecard, #skip { z-index: 2; }
 #app.cine .bubble { visibility: hidden; }
-#app.cine .bubble-loud { visibility: visible; left: 50% !important; top: auto !important; bottom: 3.1vh; transform: translateX(-50%) !important; animation: none; padding: 0; background: none; box-shadow: none; border: 0; color: #fff; font-size: clamp(17px, 3.3vmin, 34px); font-weight: 800; }
+#app.cine .bubble-loud { visibility: visible; left: 50%; top: auto; bottom: 3.1vh; transform: translateX(-50%) !important; animation: none; padding: 0; background: none; box-shadow: none; border: 0; color: #fff; font-size: clamp(17px, 3.3vmin, 34px); font-weight: 800; }
 #app.cine .bubble-loud::after { display: none; }
+/* (a rule of its own: beside a transform the build takes it for part of that and drops it) */
+#app.cine .bubble.bubble-loud { translate: none !important; }
 
 /* ---- the endless train: who is stronger, what is in the wallet, what has been bought ---- */
 #run-might[hidden] { display: none; }
@@ -856,6 +857,6 @@
 @keyframes vs-odds { from { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
 @keyframes vs-shake { 50% { transform: translateX(7px); } }
 @keyframes vs-out { to { opacity: 0; transform: translateY(-34%); } }
-#app:has(#versus:not([hidden])) :is(#toasts, #seen-eye) { visibility: hidden; }
-#app:has(#screen-pause:not([hidden])) :is(#versus, #run-money) { visibility: hidden; }
+#app#app.up-versus :is(#toasts, #seen-eye) { visibility: hidden; }
+#app#app.up-pause :is(#versus, #run-money) { visibility: hidden; }
 #ware small em { font-style: normal; color: var(--gold); margin-left: 0.7em; }

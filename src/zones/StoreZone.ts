@@ -11,7 +11,7 @@ import type { AudioScene, MusicTrack } from '../systems/Audio';
 import { Purse } from '../ui/Purse';
 import { StoreWorld, type Spot } from '../world/StoreWorld';
 import type { Room } from '../world/Rooms';
-import { aimed, Flights } from './wares';
+import { aimed, Flights, SLACK_GLASS, touched } from './wares';
 
 /**
  * The convenience store, between two days: in through the door, things off the shelves into a basket, to the till,
@@ -248,7 +248,7 @@ export class StoreZone implements Zone {
     if (this.phase !== 'shop') return null;
     let best: Slot | 'till' | null = null;
     let least = Infinity;
-    const off = (x: number, y: number, z: number, wide: number, reach: number): number => aimed(game.camera, x, y, z, wide, reach);
+    const off = (x: number, y: number, z: number, wide: number, reach: number): number => aimed(game.camera, x, y, z, wide, reach, game.touch ? SLACK_GLASS : undefined);
     for (const s of this.slots) {
       if (this.left(game, s) === 0 && !this.basket.includes(s)) continue;
       const a = off(s.spot.at.x, s.spot.at.y + 0.1, s.spot.at.z, 0.19, REACH);
@@ -260,6 +260,12 @@ export class StoreZone implements Zone {
     if (best || this.basket.length === 0 || !this.clerk) return best;
     for (const [x, y, z, r] of [[TILL.x, TILL.y, TILL.z, 0.42], [2.92, 1.25, 5.15, 0.4], [this.clerk.pos.x, 1.3, this.clerk.pos.y, 0.5]]) if (off(x, y, z, r, 3.1) < Infinity) return 'till';
     return null;
+  }
+
+  /** Something on a shelf, or the till, touched in the picture. */
+  pick(_game: GameApi, ray: THREE.Ray): THREE.Vector3 | null {
+    if (this.phase !== 'shop') return null;
+    return touched(ray, [TILL, ...this.slots.map((s) => s.spot.at)].map((p) => p.clone().add(this.v.set(0, 0.1, 0))), REACH + 0.6);
   }
 
   button(game: GameApi): Button | null {

@@ -5,7 +5,7 @@ import { defineProp, makeProp } from '../../entities/Props';
 import { softBox } from '../../entities/Toy';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
-import { at, blow, choose, dash, pal, part, pick, poses, prowl, puffs, roll, runs, see, shove, sound, tall, volley, type Pal, type Show } from './big';
+import { at, blow, choose, dash, pal, part, pick, poses, prowl, puffs, roll, rounds, runs, see, shove, sound, tall, volley, type Pal, type Show } from './big';
 import type { VillainDef } from './def';
 import { foot, hand, spot, TAU } from './kit';
 
@@ -269,6 +269,7 @@ export const francesco: VillainDef = {
       id: 'rope', ask: 'jump', area: { shape: 'round', r: 1.75 }, wind: 0.9, strike: 3.6, recover: 1.0, cool: [0.8, 1.6], near: 0, far: 2.6,
       start: () => game.say(n, pick(game, ['돌아', '줄 조심하세요']), 1.1, 'loud'),
       now: () => ((n.f!.t + 0.5) % 1 > 0.72 ? 'jump' : null),
+      due: (_, t) => rounds(n, game, t, part(n) === 1 ? 2 : 3),
       act: (_, __, dt, first) => {
         const f = n.f!;
         const c = part(n) === 1 ? 2 : 3;

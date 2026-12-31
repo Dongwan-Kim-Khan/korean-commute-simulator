@@ -123,6 +123,10 @@ export class OfficeZone implements Tuesday {
     return this.part?.hit() ?? false;
   }
 
+  beside(): boolean {
+    return this.part?.beside() ?? true;
+  }
+
   update(_game: GameApi, dt: number): void {
     this.part?.update(dt);
   }

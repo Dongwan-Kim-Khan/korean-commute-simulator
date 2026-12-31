@@ -899,7 +899,12 @@ export class HillZone implements Zone {
     }
   }
 
-  /** 치기 on the way down: whoever is beside. */
+  /** Somebody on another sled is near enough to be kicked. */
+  beside(): boolean {
+    return this.riders.some((r) => r.state !== 'out' && r.x - this.x < 3 && r.x - this.x > -1 && Math.abs(r.u - this.u) < 2.4);
+  }
+
+  /** 공격 on the way down: whoever is beside. */
   onHit(game: GameApi): boolean {
     if (this.phase !== 'ride') return false;
     const clean = this.sinceHit > 0.3;
@@ -926,7 +931,7 @@ export class HillZone implements Zone {
       game.stat('counters');
       game.audio.counter();
       game.fx.flash(0.24, 90, '#fff2c8');
-      game.fx.pop('받아치기', game.headPos(r.n).add(new THREE.Vector3(0, 0.3, 0)), 'strike', 1.2);
+      game.fx.pop('반격', game.headPos(r.n).add(new THREE.Vector3(0, 0.3, 0)), 'strike', 1.2);
       game.slowmo(0.45);
     }
     if (r.hp <= 0) {

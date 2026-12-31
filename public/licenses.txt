@@ -44,6 +44,12 @@ https://github.com/notofonts/noto-cjk
 SIL Open Font License, Version 1.1. https://openfontlicense.org
 
 
+Black Han Sans (첫 화면 글꼴, 쓰는 글자만 남김. 로고도 이 글꼴에서 시작해 다시 그림)
+https://github.com/zesstype/Black-Han-Sans
+Copyright 2015 The Black Han Sans Project Authors
+SIL Open Font License, Version 1.1. https://openfontlicense.org
+
+
 음악
 Google Flow Music
 

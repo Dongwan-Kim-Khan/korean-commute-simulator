@@ -207,6 +207,16 @@ export class Queue {
     if (body.y < HANDS + 0.2) this.fall();
   }
 
+  /** Up on something, and the next umbrella is a jump away. */
+  leap(): boolean {
+    const { body } = this.game;
+    if (body.room !== this.room || this.carried || this.over || !body.grounded) return false;
+    const z = body.pos.y;
+    const [dx0, dx1, , dz1, dy] = this.deck;
+    const deck = body.pos.x > dx0 && body.pos.x < dx1 && body.y >= dy - 0.05;
+    return deck ? z > dz1 - 1.3 : body.y > 1.5 && z > Z0 - 2.4 && z < Z0;
+  }
+
   private push(v: number): void {
     const { body } = this.game;
     const l = body.vel.length();

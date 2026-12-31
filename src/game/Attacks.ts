@@ -43,7 +43,7 @@ export const ROW = 5;
 export type Trick = 'row' | 'push' | 'hook' | 'mule' | 'bag' | 'fly' | 'axe' | 'slide' | 'both' | 'stomp' | 'counter' | 'return' | 'dash';
 export const TRICKS: Record<Trick, { name: string; how: string }> = {
   row: { name: '연속 공격', how: '{mash}' },
-  counter: { name: '받아치기', how: '노란 ! {hit}' },
+  counter: { name: '반격', how: '노란 ! {hit}' },
   bag: { name: '가방 풀스윙', how: '{hold} 놓기' },
   hook: { name: '옆 훅', how: '{left} {right} + {hit}' },
   mule: { name: '뒤차기', how: '{back} + {hit}' },
@@ -53,8 +53,8 @@ export const TRICKS: Record<Trick, { name: string; how: string }> = {
   slide: { name: '슬라이딩', how: '{run} {fwd} {hit}' },
   stomp: { name: '머리 밟기', how: '사람 앞에서 {jump} {jump}' },
   both: { name: '양발차기', how: '손잡이 {hang} {hit}' },
-  return: { name: '되차기', how: '날아올 때 {hit}' },
-  dash: { name: '옆걸음', how: '{side}' },
+  return: { name: '되받아치기', how: '날아올 때 {hit}' },
+  dash: { name: '회피', how: '{side}' },
 };
 /** 원, the first time one of them works. */
 export const FIND = 500;

@@ -1,6 +1,7 @@
 import { TESTING } from '../core/testing';
 import { LOOPS, SFX_VARIANTS, type LoopName, type SfxName } from './audioManifest';
 import { BGM_LOOPS } from './bgmLoops';
+import { keyUi } from '../ui/keys';
 
 /** Track names found in public/audio/bgm at build time (vite define). */
 declare const __BGM_TRACKS__: string[] | undefined;
@@ -191,10 +192,12 @@ export class Audio {
     // headphones pulled out, the machine out of breath: the browser stops the sound and says so once
     this.ctx.addEventListener('error', () => window.setTimeout(() => !document.hidden && this.resume(), 700));
     this.master = this.ctx.createGain();
-    this.master.gain.value = 1.05;
+    // the speaker of a phone plays next to nothing below 200 Hz, yet the compressor hears all of it and holds the rest down
+    const small = keyUi.touch;
+    this.master.gain.value = small ? 1.2 : 1.05;
     const floor = this.ctx.createBiquadFilter();
     floor.type = 'highpass';
-    floor.frequency.value = 38;
+    floor.frequency.value = small ? 150 : 38;
     floor.Q.value = 0.7;
     this.muffle = this.ctx.createBiquadFilter();
     this.muffle.type = 'lowpass';
@@ -217,7 +220,7 @@ export class Audio {
     // the limiter lets the first millisecond of a hit through: that much room
     const top = this.ctx.createGain();
     this.last = top;
-    this.wide = 0.93;
+    this.wide = small ? 0.88 : 0.93;
     top.gain.value = this.shut ? 0 : this.wide;
     this.master.connect(floor).connect(this.muffle).connect(comp).connect(limiter).connect(top).connect(this.ctx.destination);
     this.out = limiter;
@@ -600,7 +603,7 @@ export class Audio {
     this.boing(140, 0.2, 0.05, 0.02);
   }
 
-  /** 받아치기: the crack of perfect timing. */
+  /** 반격: the crack of perfect timing. */
   counter(): void {
     this.ev('counter');
     this.sample('metal', 0.22, { rate: 1.5, dull: 5000 });

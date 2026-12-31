@@ -1,8 +1,10 @@
 // node day.mjs <day> "<mode>,<skill>,<seed>[,extra]" …   somebody plays a day to its end, going on from the checkpoint after every fall.
 // mode bot = bot.mjs; mode new = a beginner: walks at people and clicks, does what the hints say, jumps now and then
+// mode thumb = a phone upright (PHONE=393x659), the stick and the one button; mash = the same, hammering the button all the time; drag = turns the view with a finger too
 // prints falls, minutes in all, and every place where nothing moved on for 14 s (with a picture)
 import { open } from './lib.mjs';
 import { cineBot, install } from './bot.mjs';
+import { thumbs } from './thumbs.mjs';
 const [day, ...runs] = process.argv.slice(2);
 const FAST = +(process.env.FAST ?? 2); const LIMIT = +(process.env.LIMIT ?? 420000); const SMALL = process.env.SMALL !== '0';
 const beginner = ([skill, fast, seed]) => {
@@ -62,8 +64,10 @@ const beginner = ([skill, fast, seed]) => {
 };
 await Promise.all(runs.map(async (r, i) => {
   const [mode, skill, seed = '1', extra = ''] = r.split(',');
-  const g = await open({ char: /student/.test(extra) ? 'student' : 'worker', q: `&day=${day}&fresh&nostory&lock=0&seed=${seed}${extra}`, w: SMALL ? 640 : 1280, h: SMALL ? 360 : 720 });
-  if (mode === 'new') await g.page.evaluate(cineBot);
+  const glass = /thumb|mash|drag/.test(mode);
+  const g = await open({ char: /student/.test(extra) ? 'student' : 'worker', q: `&day=${day}&fresh&nostory&lock=0&seed=${seed}${glass ? '&touch' : ''}${extra}`, w: SMALL ? 640 : 1280, h: SMALL ? 360 : 720, mobile: glass && (process.env.PHONE ?? '393x659').split('x').map(Number) });
+  if (mode === 'new' || glass) await g.page.evaluate(cineBot);
+  if (glass) await g.page.evaluate(thumbs, [+skill, +seed, mode === 'mash', mode === 'drag', FAST]); else
   if (mode === 'new') await g.page.evaluate(beginner, [+skill, FAST, +seed]); else await install(g, { skill: +skill, fast: FAST, jumpy: +skill * 0.3, seed: +seed });
   const t0 = Date.now(); const out = []; let falls = 0; let at = null; let atT = 0; let shots = 0; let total = 0; let end = ''; let led = 0; let quiet = ''; let quietT = 0;
   for (;;) {
@@ -101,6 +105,7 @@ await Promise.all(runs.map(async (r, i) => {
     }
   }
   console.log(`== ${day} ${mode} ${skill} seed ${seed}${extra}: ${end}, falls ${falls}, ${(total / 60).toFixed(1)} min in all | ${out.join(' ')}`);
+  if (glass) console.log('   thumb', JSON.stringify(await g.page.evaluate(() => ({ taps: window.__BOT__.taps, missed: window.__BOT__.missed, drags: window.__BOT__.drags }))));
   console.log('   hurt by', JSON.stringify(Object.fromEntries(Object.entries(await g.page.evaluate(() => window.__TOEGEUN_DEBUG__.blows?.() ?? {})).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v)]))));
   if (process.env.WHO) console.log('   met', JSON.stringify(await g.page.evaluate(() => window.__TOEGEUN_DEBUG__.met?.())));
   if (g.errors.length) console.log('   ERR', [...new Set(g.errors)].slice(0, 3));

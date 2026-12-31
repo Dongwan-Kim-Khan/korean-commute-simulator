@@ -45,6 +45,11 @@ const COPIES: [id: string, text: string | null, className?: string][] = [
   ['namecard', null], ['vignette', null, 'red'], ['hurt', null],
 ];
 
+/** The one button of a touch screen, in each of its colours and as it waits, calls and is shown for the first time. */
+const THUMBS: [className: string, text: string][] = [
+  ['is-hit', '공격'], ['is-answer wait', '반격'], ['is-answer now show', '반격'], ['is-jump now', '점프'], ['is-hang wait long', '매달리기'], ['is-side now show', '회피'], ['is-duck wait', '숙이기'], ['is-push wait', '밀치기'], ['is-press now', '앉기'], ['is-hit now mash', '연타'],
+];
+
 export function rehearse(app: HTMLElement): void {
   const box = document.createElement('div');
   box.id = 'rehearsal';
@@ -71,6 +76,17 @@ export function rehearse(app: HTMLElement): void {
     e.style.setProperty('--dur', '1s');
     e.style.setProperty('--c', '#ffd23f');
     box.append(e);
+  }
+  if (document.documentElement.classList.contains('touch')) {
+    for (const [className, text] of THUMBS) {
+      const e = document.getElementById('thumbs')!.cloneNode(true) as HTMLElement;
+      const b = e.querySelector<HTMLElement>('#btn-act')!;
+      e.style.visibility = 'visible';
+      b.className = className;
+      b.style.setProperty('--rest', '0.6');
+      b.querySelector('b')!.textContent = text;
+      box.append(e);
+    }
   }
   const all = [...box.children] as HTMLElement[];
   for (const e of all) e.style.display = 'none';

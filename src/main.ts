@@ -1,5 +1,5 @@
-import { Game } from './game/Game';
-import { laptopOnly } from './ui/laptop';
+import type { Game } from './game/Game';
+import { Front } from './ui/Front';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
 
@@ -7,18 +7,37 @@ if (!canvas) {
   throw new Error('Missing #game-canvas element.');
 }
 
+// the first picture comes alive at once; the game is nearly all of the code and comes after it
+const front = new Front();
 let game: Game | null = null;
-if ((window as { __PHONE__?: boolean }).__PHONE__) laptopOnly();
-else try {
-  game = new Game(canvas);
-  game.start();
-} catch (err) {
-  // no WebGL (blocklisted GPU, in-app browser): say so instead of leaving a dead card reader
+
+/** Nothing to be started here: a word instead of a dead button. */
+function sorry(err: unknown, text: string, again?: () => void): void {
   console.error('game failed to start', err);
-  document.getElementById('btn-start')?.classList.add('dead');
-  const screen = document.querySelector('.reader-screen');
-  if (screen) screen.textContent = '여기서는 안 켜집니다. 크롬이나 엣지로 열어 주세요';
+  const button = document.getElementById('btn-start');
+  const note = document.getElementById('title-note');
+  if (!button || !note) return;
+  note.textContent = text;
+  note.hidden = false;
+  if (again) {
+    button.classList.remove('wait');
+    button.querySelector('b')!.textContent = '다시 받기';
+    button.onclick = again;
+  } else button.classList.add('dead');
 }
+
+void import('./game/Game').then(
+  (code) => {
+    try {
+      game = new code.Game(canvas, front);
+      game.start();
+    } catch (err) {
+      // no WebGL (blocklisted GPU, in-app browser)
+      sorry(err, '여기서는 안 켜집니다. 크롬이나 사파리로 열어 주세요');
+    }
+  },
+  (err: unknown) => sorry(err, '게임을 못 받았습니다', () => window.location.reload()),
+);
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

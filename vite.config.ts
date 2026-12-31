@@ -45,11 +45,14 @@ function page(): Plugin {
         if (visits) head.push(`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${visits}"}'></script>`);
         if (build && open && !address) console.warn('SITE_URL is not set: a link to this build will show no picture');
         return html
+          .replace('%LOGO%', () => readFileSync(new URL('./src/ui/logo.html', import.meta.url), 'utf8').trimEnd())
           .replaceAll('%NAME%', SITE.name)
           .replaceAll('%SHORT%', SITE.short)
           .replaceAll('%TEXT%', SITE.text)
           .replaceAll('%ADDRESS%', address)
           .replaceAll('%WORLDS%', build ? `?v=${worldsVersion()}` : '')
+          // (messengers keep the picture of a link they know: another picture, another address)
+          .replaceAll('%PICTURE%', `?v=${createHash('sha256').update(readFileSync(new URL('./public/og.jpg', import.meta.url))).digest('hex').slice(0, 8)}`)
           .replace(/\/\* test \*\/.*?\/\* end \*\//g, (all) => (open ? '' : all))
           .replace('<!-- visits -->', head.join('\n    '));
       },
@@ -63,8 +66,8 @@ function page(): Plugin {
         lang: 'ko',
         start_url: './',
         display: 'fullscreen',
-        background_color: '#1b2a4a',
-        theme_color: '#1b2a4a',
+        background_color: '#1d1a24',
+        theme_color: '#1d1a24',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -88,10 +91,24 @@ function page(): Plugin {
   };
 }
 
+/** The first script is only the title (src/main.ts). The game itself sets off with the page all the same, not when that one asks for it. */
+function ahead(): Plugin {
+  return {
+    name: 'toegeun-ahead',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const game = Object.values(bundle ?? {}).find((c) => c.type === 'chunk' && /\/src\/game\/Game\.ts$/.test(c.facadeModuleId ?? ''));
+        return game ? [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${game.fileName}` }, injectTo: 'head' }] : [];
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // works in a folder of another site as well
   base: './',
-  plugins: [page()],
+  plugins: [page(), ahead()],
   define: {
     __BGM_TRACKS__: JSON.stringify(bgmTracks),
   },

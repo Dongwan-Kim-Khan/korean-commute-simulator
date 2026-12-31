@@ -217,9 +217,9 @@ export class Body {
   }
 
   /** Grab the bar overhead: the speed goes into the swing along (x, z). */
-  hang(x: number, z: number): boolean {
+  hang(x: number, z: number, reach?: number): boolean {
     if (this.move === 'hang' || this.hangLeft < 0.4) return false;
-    const f = this.findRail();
+    const f = this.findRail(reach);
     if (!f) return false;
     const l = Math.hypot(x, z) || 1;
     this.dir.set(x / l, z / l);

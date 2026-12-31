@@ -6,7 +6,7 @@ import { softBox } from '../../entities/Toy';
 import { STARS } from '../names';
 import type { GameApi } from '../zone';
 import type { VillainDef } from './def';
-import { clamp01, ease, foot, hand, lose, loud, pan, spot, TAU } from './kit';
+import { clamp01, ease, foot, hand, lose, loud, pan, rings, spot, TAU } from './kit';
 import { part } from './robin';
 
 /**
@@ -51,7 +51,7 @@ export function feathers(game: GameApi, at: THREE.Vector3, c = 14): void {
 
 export const elizabeth: VillainDef = {
   name: STARS.bed.name,
-  page: '일곱 자리를 혼자 쓴다. 깨우면 화낸다. 베개는 받아치고, 코 고는 소리는 뛰어넘는다. 통로를 통째로 굴러오면 뛰거나 매달리는 수밖에 없다',
+  page: '일곱 자리를 혼자 쓴다. 깨우면 화낸다. 베개는 반격하고, 코 고는 소리는 뛰어넘는다. 통로를 통째로 굴러오면 뛰거나 매달리는 수밖에 없다',
   style: 'swing',
   busy: true,
   lines: ['5분만', '여기 제 자리예요'],
@@ -189,6 +189,7 @@ export const elizabeth: VillainDef = {
       },
       {
         id: 'snore', ask: 'jump', wind: 0.9, strike: 2.5, recover: 1.0, cool: [1.2, 2.2], near: 1.6, far: 8,
+        due: (_, t) => rings(n, game, t, 0, part(n) === 1 ? 1.25 : 0.834, part(n) === 1 ? 2 : 3, 5.2),
         want: () => 1.3,
         start: () => {
           game.say(n, '드르렁', 1.6, 'loud');

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://korean-commute-simulator.pages.dev"><img src="./public/og.jpg" width="100%" alt="뒤로 좀 들어가세요. 퇴근길 지하철 안에서 삿갓 쓴 사람이 단소를 겨누고 있고, 플레이어가 주먹을 들고 마주 선 1인칭 게임 화면."></a>
+  <a href="https://korean-commute-simulator.pages.dev"><img src="./public/og.jpg" width="100%" alt="뒤로 좀 들어가세요. 버스 손잡이에 매달린 게임 로고 옆에서 패딩 입은 승객들이 앞문 쪽을 막고 이쪽을 쳐다보고, 플레이어가 그 앞에 주먹을 들고 선 1인칭 게임 화면."></a>
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://korean-commute-simulator.pages.dev"><b>바로 퇴근하기 &rarr; korean-commute-simulator.pages.dev</b></a><br>
-  설치할 것 없이 노트북·컴퓨터 브라우저에서 열면 돼요(폰은 안 돼요). 소리를 켜 주세요.
+  설치할 것 없이 브라우저에서 열면 돼요. 폰에서도 돼요. 소리를 켜 주세요.
 </p>
 
 <p align="center">
@@ -33,13 +33,15 @@
 | 키 | 하는 일 |
 |---|---|
 | WASD · 마우스 | 이동 · 시점 |
-| 클릭 | 치기. 꾹 누르면 가방 풀스윙 |
+| 클릭 | 공격. 꾹 누르면 가방 풀스윙 |
 | Space | 점프. 손잡이 밑에서는 매달리기 |
 | Shift | 달리기, 옆으로 피하기 |
 | Q | 부장님 총 |
 | ESC | 멈춤 |
 
-머리 위에 노란 `!`가 뜰 때 클릭하면 받아치기예요. 기술 13가지는 게임 안 **연습 칸**에서 해 볼 수 있어요.
+폰에서는 왼쪽 스틱으로 걷고, 오른쪽 큰 단추로 싸워요. 단추가 그때 필요한 것(공격, 반격, 회피)으로 바뀌어요. 점프는 그 옆 작은 단추예요. 화면을 끌면 둘러봐요.
+
+머리 위에 노란 `!`가 뜰 때 클릭하면 반격이에요. 기술 13가지는 게임 안 **연습 칸**에서 해 볼 수 있어요.
 
 ## 직접 띄우기
 
@@ -63,7 +65,7 @@ npm run build    # dist/ 를 아무 정적 호스팅에 올리면 돼요
 - 코드: [MIT](LICENSE)
 - [three.js](https://threejs.org), 처음 뼈대로 쓴 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT)
 - 소리: Freesound의 CC0 녹음 38개 · 음악: Google Flow Music(AI 작곡)
-- 글꼴: Pretendard, Noto Serif KR (SIL OFL 1.1)
+- 글꼴: Pretendard, Noto Serif KR, Black Han Sans (SIL OFL 1.1)
 
 녹음한 사람 이름까지 전부 [`public/licenses.txt`](public/licenses.txt)에 있어요.
 

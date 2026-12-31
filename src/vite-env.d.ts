@@ -82,6 +82,8 @@ interface Window {
   __WORLDS__?: string;
   /** Files that index.html has asked for already. */
   __EARLY__?: { name: string } & Record<string, Promise<Response>>;
+  /** The start button was pressed before the code was there. */
+  __PRESSED__?: boolean;
   __TOEGEUN_AUDIO__?: ToegeunAudioDebug;
   __TOEGEUN_DEBUG__?: ToegeunDebug;
   __THREE_GAME_DIAGNOSTICS__?: ThreeGameDiagnostics;

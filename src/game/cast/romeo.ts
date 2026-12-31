@@ -451,6 +451,10 @@ export const romeo: VillainDef = {
         const e = (game.player.pos.x - n.pos.x) * n.f!.dx;
         return n.f!.state === 'strike' && e > 0.1 && e < 2.2 ? 'jump' : null;
       },
+      due: (_, t) => {
+        const e = (game.player.pos.x - n.pos.x) * n.f!.dx;
+        return e > 0 && !n.data.met ? { ask: 'jump', left: Math.max(0, -t) + Math.max(0, n.data.halt) + Math.max(0, e - 0.24) / 6.1 } : null;
+      },
       start: () => {
         const f = n.f!;
         f.dx = Math.sign(game.player.pos.x - n.pos.x) || 1;

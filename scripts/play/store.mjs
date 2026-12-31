@@ -8,6 +8,8 @@ const shot = (n) => g.page.screenshot({ path: `${out}/${n}.png` });
 const phase = () => g.page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__.phase);
 await D('money', 30000);
 await g.wait(3500);
+await g.page.evaluate(() => document.getElementById('btn-card').click()); // from the first picture to the time card
+await g.wait(300);
 const t0 = Date.now();
 await g.page.click('#btn-shop');
 await g.page.waitForFunction(() => window.__TOEGEUN_DEBUG__.stats().zone === 'store' && window.__THREE_GAME_DIAGNOSTICS__.phase === 'play', null, { timeout: 30000 });

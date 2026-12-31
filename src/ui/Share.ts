@@ -235,6 +235,20 @@ export class Share {
     return this.card?.words ?? SITE.name;
   }
 
+  /** True: the phone has taken it (or the player thought better of it). False: show the picture. */
+  async send(): Promise<boolean> {
+    if (typeof navigator.share !== 'function' || !window.matchMedia('(pointer: coarse)').matches) return false;
+    const file = this.made ?? (await this.file());
+    const picture: ShareData | null = file ? { files: [file], text: `${this.words}
+${link()}` } : null;
+    try {
+      await navigator.share(picture && navigator.canShare?.(picture) ? picture : { text: this.words, url: link() });
+      return true;
+    } catch (e) {
+      return (e as Error).name === 'AbortError';
+    }
+  }
+
   /** The picture to show on the page. */
   async picture(): Promise<string | null> {
     const file = this.made ?? (await this.file());

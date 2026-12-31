@@ -91,6 +91,14 @@ export class Chain {
     this.x = this.home;
   }
 
+  /** Right before the player, and they look at it. */
+  near(): boolean {
+    if (!this.on || this.broken) return false;
+    const { player, camYaw } = this.game;
+    const dx = this.x - player.pos.x;
+    return player.room === this.room && Math.abs(dx) < 3.2 && Math.sin(camYaw) * Math.sign(dx) > 0.5;
+  }
+
   private nearest(): Npc | null {
     const { pos } = this.game.player;
     let best: Npc | null = null;

@@ -6,7 +6,7 @@ import {
   type Achievement, type Aside, type Campaign, type Chat, type DayId, type Payslip, type RunStats,
 } from '../game/Campaign';
 import { facePic } from './RunHud';
-import { words } from './keys';
+import { keyUi, words } from './keys';
 import { Share } from './Share';
 
 /**
@@ -85,7 +85,12 @@ export class Menu {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && this.open !== null) this.show(null);
     });
-    $('btn-share').addEventListener('click', () => this.show('send'));
+    $('btn-share').addEventListener('click', () => {
+      this.host.sound('tap');
+      void this.share.send().then((sent) => {
+        if (!sent) this.show('send');
+      });
+    });
     $('btn-story').addEventListener('click', () => {
       this.host.sound('tap');
       const d = DAYS[this.day];
@@ -311,7 +316,7 @@ export class Menu {
     });
     copy.textContent = '주소 복사';
     row.append(keep, copy);
-    body.append(img, row);
+    body.append(img, ...(keyUi.touch ? [make('p', 'sent-tip', '그림을 길게 눌러도 저장됩니다')] : []), row);
     void this.share.picture().then((src) => {
       if (src) {
         img.src = src;
@@ -331,6 +336,7 @@ export class Menu {
     say('음악', 'Google Flow Music으로 만든 곡');
     say('간판 글꼴', 'Pretendard (SIL Open Font License 1.1)');
     say('이름 글꼴', 'Noto Serif KR (SIL Open Font License 1.1)');
+    say('첫 화면 글꼴', 'Black Han Sans (SIL Open Font License 1.1)');
     say('3D', 'three.js (MIT License)');
     const names = make('span', '', 'Freesound에 CC0로 올라온 녹음');
     say('소리', names);

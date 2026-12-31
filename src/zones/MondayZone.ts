@@ -8,6 +8,7 @@ import { spill } from '../game/cast/bus';
 import { startDanso } from '../game/danso';
 import { spawnVillain, type VillainId } from '../game/villains';
 import type { AudioScene, MusicTrack } from '../systems/Audio';
+import type { Ask } from '../game/Fight';
 import { BLOCK, BUS_X, BUS_Z, HALL_Y, MondayWorld, UP, type Block, type MondayThing } from '../world/MondayWorld';
 import { linkRooms, makeRamp, makeRoom, type Box2, type Opening, type Room, type Seat } from '../world/Rooms';
 import { Things } from './monday/things';
@@ -727,11 +728,11 @@ export class MondayZone implements Zone {
     const eye = game.camera.position;
     const dir = game.camera.getWorldDirection(new THREE.Vector3());
     let best: THREE.Vector3 | null = null;
-    let near = 0.3;
+    let near = game.touch ? 0.8 : 0.3;
     for (const [x, y, z] of d.bells) {
       const p = V.set(BUS_X + x, UP + y, BUS_Z + z);
       const l = p.distanceTo(eye);
-      if (l > 1.5) continue;
+      if (l > (game.touch ? 1.9 : 1.5)) continue;
       const a = Math.acos(Math.min(1, p.clone().sub(eye).divideScalar(l).dot(dir)));
       if (a < near) {
         near = a;
@@ -741,6 +742,11 @@ export class MondayZone implements Zone {
     // somebody in the way comes first
     if (!best || game.npcs.some((n) => n.f && n.f.awake && n.f.state !== 'ko' && n.standing && n.pos.distanceTo(game.player.pos) < 1.6)) return null;
     return { at: best, word: this.bell ? '벨 또 누르기' : '벨 누르기' };
+  }
+
+  /** The bus is about to stand on its brakes. */
+  asks(): Ask | null {
+    return this.phase === 'ride' && this.brakeT >= 0 && this.brakeT < 1.9 ? 'hang' : null;
   }
 
   press(game: GameApi, at: THREE.Vector3): void {
@@ -1613,6 +1619,7 @@ export class MondayZone implements Zone {
     if (this.phase === 'ride' && inBus) {
       if (!this.midDone || this.bell) return 0;
       way.at.set(BUS_X + 7.44, UP + 1.72, BUS_Z + 0.8);
+      way.look = way.at.y;
       way.near = 0.4;
       return 5;
     }
